@@ -20,6 +20,7 @@ import jwt from "jsonwebtoken";
 import { Settings } from "../settings";
 import fs, { promises as fsAsync } from "fs";
 import path from "path";
+import { cleanLook } from "../../common/stack-look";
 
 export class MainSocketHandler extends SocketHandler {
     create(socket : DockgeSocket, server : DockgeServer) {
@@ -65,6 +66,14 @@ export class MainSocketHandler extends SocketHandler {
         // Login by token
         socket.on("loginByToken", async (token, callback) => {
             const clientIP = await server.getClientIP(socket);
+
+            // Already logged in when the connection was made
+            if (!server.authEnabled) {
+                callback({
+                    ok: true,
+                });
+                return;
+            }
 
             log.info("auth", `Login by token. IP=${clientIP}`);
 
@@ -132,6 +141,14 @@ export class MainSocketHandler extends SocketHandler {
             }
 
             if (!data) {
+                return;
+            }
+
+            // Another Dockge adding or connecting to this one still logs in, with whatever credentials it has
+            if (!server.authEnabled) {
+                callback({
+                    ok: true,
+                });
                 return;
             }
 
@@ -269,15 +286,9 @@ export class MainSocketHandler extends SocketHandler {
             try {
                 checkLogin(socket);
 
-                // If currently is disabled auth, don't need to check
-                // Disabled Auth + Want to Disable Auth => No Check
-                // Disabled Auth + Want to Enable Auth => No Check
-                // Enabled Auth + Want to Disable Auth => Check!!
-                // Enabled Auth + Want to Enable Auth => No Check
-                const currentDisabledAuth = await Settings.get("disableAuth");
-                if (!currentDisabledAuth && data.disableAuth) {
-                    await doubleCheckPassword(socket, currentPassword);
-                }
+                // Only DOCKGE_AUTH decides this now
+                delete data.disableAuth;
+
                 // Handle global.env
                 if (data.globalENV && data.globalENV != "# VARIABLE=value #comment") {
                     await fsAsync.writeFile(path.join(server.stacksDir, "global.env"), data.globalENV);
@@ -305,6 +316,31 @@ export class MainSocketHandler extends SocketHandler {
                         msg: e.message,
                     });
                 }
+            }
+        });
+
+        // Icon of a server or the user
+        socket.on("setLook", async (key : unknown, look : unknown, callback) => {
+            try {
+                checkLogin(socket);
+                if (typeof(key) !== "string" || !/^(user|server:.*)$/.test(key) || key.length > 300) {
+                    throw new ValidationError("Invalid key");
+                }
+                const looks = await Settings.get("looks") ?? {};
+                // The other servers have their name in the agent list; this one has nowhere else to keep it.
+                // Choosing an icon sends no name and keeps the current one.
+                const name = (look as { name? : unknown } | null)?.name ?? looks[key]?.name;
+                looks[key] = cleanLook(look);
+                if (key === "server:" && typeof(name) === "string" && name.trim() !== "") {
+                    looks[key].name = name.trim().slice(0, 60);
+                }
+                await Settings.set("looks", looks);
+                await server.sendLooks();
+                callback({
+                    ok: true,
+                });
+            } catch (e) {
+                callbackError(e, callback);
             }
         });
 

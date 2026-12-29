@@ -39,6 +39,7 @@ import { AgentSocketHandler } from "./agent-socket-handler";
 import { AgentSocket } from "../common/agent-socket";
 import { ManageAgentSocketHandler } from "./socket-handlers/manage-agent-socket-handler";
 import { Terminal } from "./terminal";
+import { parseAuthEnabled } from "./auth-config";
 
 export class DockgeServer {
     app : Express;
@@ -79,6 +80,11 @@ export class DockgeServer {
     needSetup = false;
 
     jwtSecret : string = "";
+
+    /**
+     * Whether people have to sign in (DOCKGE_AUTH, off by default)
+     */
+    readonly authEnabled = parseAuthEnabled(process.env.DOCKGE_AUTH);
 
     stacksDir : string = "";
 
@@ -276,7 +282,7 @@ export class DockgeServer {
 
             this.sendInfo(dockgeSocket, true);
 
-            if (this.needSetup) {
+            if (this.needSetup && this.authEnabled) {
                 log.info("server", "Redirect to setup page");
                 dockgeSocket.emit("setup");
             }
@@ -302,9 +308,10 @@ export class DockgeServer {
             // ***************************
 
             log.debug("auth", "check auto login");
-            if (await Settings.get("disableAuth")) {
-                log.info("auth", "Disabled Auth: auto login to admin");
-                this.afterLogin(dockgeSocket, await R.findOne("user") as User);
+            if (!this.authEnabled) {
+                log.debug("auth", "Sign-in is off: auto login");
+                // There may be no account yet, and none is needed
+                this.afterLogin(dockgeSocket, await R.findOne("user") as User ?? { id: 1 });
                 dockgeSocket.emit("autoLogin");
             } else {
                 log.debug("auth", "need auth");
@@ -329,7 +336,7 @@ export class DockgeServer {
         }
     }
 
-    async afterLogin(socket : DockgeSocket, user : User) {
+    async afterLogin(socket : DockgeSocket, user : User | { id : number }) {
         socket.userID = user.id;
         socket.join(user.id.toString());
 
@@ -342,6 +349,7 @@ export class DockgeServer {
         }
 
         socket.instanceManager.sendAgentList();
+        this.sendLooks(socket);
 
         // Also connect to other dockge instances
         socket.instanceManager.connectAll();
@@ -385,8 +393,14 @@ export class DockgeServer {
 
         // If there is no record in user table, it is a new Dockge instance, need to setup
         if (userCount == 0) {
-            log.info("server", "No user, need setup");
+            if (this.authEnabled) {
+                log.info("server", "No user, need setup");
+            }
             this.needSetup = true;
+        }
+
+        if (!this.authEnabled) {
+            log.warn("auth", "Sign-in is off. Anyone who can reach this port can control Docker on this machine. Set DOCKGE_AUTH=true to require sign-in.");
         }
 
         // Listen
@@ -449,10 +463,24 @@ export class DockgeServer {
             latestVersion: latestVersionProperty,
             baseVersion: baseVersionProperty,
             isContainer,
+            authEnabled: this.authEnabled,
             primaryHostname: await Settings.get("primaryHostname"),
             //serverTimezone: await this.getTimezone(),
             //serverTimezoneOffset: this.getTimezoneOffset(),
         });
+    }
+
+    /**
+     * Send the icons of the servers and the user, which belong to this instance and not to a stack
+     * @param socket Only to this socket, or to everyone signed in
+     */
+    async sendLooks(socket? : DockgeSocket) {
+        const looks = await Settings.get("looks") ?? {};
+        for (const target of socket ? [ socket ] : this.io.sockets.sockets.values()) {
+            if ((target as DockgeSocket).userID) {
+                target.emit("looks", looks);
+            }
+        }
     }
 
     /**

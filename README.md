@@ -122,6 +122,9 @@ services:
     environment:
       # Tell Dockge where your stacks directory is
       - DOCKGE_STACKS_DIR=/opt/stacks
+      # Sign-in is off by default, so anyone who can reach this port can control Docker on this machine.
+      # Set to true to require a username and password.
+      - DOCKGE_AUTH=false
       # Both PUID and PGID must be set for it to do anything
       - PUID=1000 # Set the stack file/dir ownership to this user
       - PGID=1000 # Set the stack file/dir ownership to this group

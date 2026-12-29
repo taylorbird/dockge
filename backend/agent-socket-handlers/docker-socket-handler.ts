@@ -5,6 +5,8 @@ import { Stack } from "../stack";
 import { AgentSocket } from "../../common/agent-socket";
 import { getRegistryLogins, registryLogin, registryLogout } from "../docker-registry";
 import { checkStack } from "../image-update-checker";
+import { cleanLook } from "../../common/stack-look";
+import { getSelfUpdateInfo, startSelfUpdate } from "../self-update";
 import { log } from "../log";
 
 export class DockerSocketHandler extends AgentSocketHandler {
@@ -349,6 +351,52 @@ export class DockerSocketHandler extends AgentSocketHandler {
                 callbackResult({
                     ok: true,
                     imageUpdate,
+                }, callback);
+            } catch (e) {
+                callbackError(e, callback);
+            }
+        });
+
+        // Icon of a stack, or of one of its services
+        agentSocket.on("setStackLook", async (stackName : unknown, serviceName : unknown, look : unknown, callback) => {
+            try {
+                checkLogin(socket);
+                if (typeof(stackName) !== "string") {
+                    throw new ValidationError("Stack name must be a string");
+                }
+                if (serviceName !== null && typeof(serviceName) !== "string") {
+                    throw new ValidationError("Service name must be a string");
+                }
+                const stack = await Stack.getStack(server, stackName);
+                stack.setLook(serviceName ?? undefined, cleanLook(look));
+                await server.sendStackList();
+                callbackResult({
+                    ok: true,
+                }, callback);
+            } catch (e) {
+                callbackError(e, callback);
+            }
+        });
+
+        // Dockge updating itself
+        agentSocket.on("getSelfUpdateInfo", async (callback) => {
+            try {
+                checkLogin(socket);
+                callbackResult({
+                    ok: true,
+                    selfUpdate: await getSelfUpdateInfo(server.config.dataDir),
+                }, callback);
+            } catch (e) {
+                callbackError(e, callback);
+            }
+        });
+
+        agentSocket.on("startSelfUpdate", async (callback) => {
+            try {
+                checkLogin(socket);
+                await startSelfUpdate(server.config.dataDir);
+                callbackResult({
+                    ok: true,
                 }, callback);
             } catch (e) {
                 callbackError(e, callback);

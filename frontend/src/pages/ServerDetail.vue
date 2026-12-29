@@ -1,320 +1,126 @@
 <template>
-    <transition name="slide-fade" appear>
-        <div>
-            <h1 class="mb-2">{{ displayName }}</h1>
-
-            <div class="mb-4">
-                <span v-if="status === 'online'" class="badge bg-primary me-2">{{ $t("agentOnline") }}</span>
-                <span v-else class="badge bg-danger me-2">{{ $t("agentOffline") }}</span>
-                <span v-if="version" class="badge me-2" :class="outdated ? 'bg-warning text-dark' : 'bg-secondary'">
-                    {{ $t("Version") }} {{ version }}
+    <div>
+        <div class="head">
+            <div>
+                <h1>{{ name }}</h1>
+                <span v-if="$root.serverAddresses[agentKey]" class="address mono">{{ $root.serverAddresses[agentKey] }}</span>
+                <span class="soft">
+                    {{ online ? $t("agentOnline") : $t("agentOffline") }}<template v-if="version"> · Dockge {{ version }}</template>
                 </span>
-                <span v-if="agent && agent.url" class="agent-url">{{ agent.url }}</span>
             </div>
-            <div v-if="outdated" class="alert alert-warning mb-4">
-                {{ $t("outdatedServerMsg", [ version, $root.fleetLatestVersion ]) }}
-            </div>
+        </div>
 
-            <!-- Stack counts -->
-            <div class="stat-grid mb-4">
-                <div class="shadow-box stat-tile">
-                    <div class="stat-label">{{ $t("active") }}</div>
-                    <div class="stat-value">{{ activeNum }}</div>
-                </div>
-                <div class="shadow-box stat-tile">
-                    <div class="stat-label">{{ $t("exited") }}</div>
-                    <div class="stat-value">{{ exitedNum }}</div>
-                </div>
-                <div class="shadow-box stat-tile">
-                    <div class="stat-label">{{ $t("inactive") }}</div>
-                    <div class="stat-value">{{ inactiveNum }}</div>
-                </div>
-                <div v-if="status === 'online'" class="shadow-box stat-tile">
-                    <div class="stat-label">{{ $t("containers") }}</div>
-                    <div class="stat-value">{{ containerCount }}</div>
-                </div>
-            </div>
+        <div class="rows">
+            <StackRow v-for="stack in stacks" :key="stack.name" :stack="stack" />
+        </div>
+        <p v-if="stacks.length === 0" class="soft">{{ online ? $t("noStacksOnServer") : $t("serverNotConnected") }}</p>
 
-            <!-- Live resource charts -->
-            <div v-if="status === 'online'" class="chart-grid mb-4">
-                <div class="shadow-box stat-tile">
-                    <div class="stat-head">
-                        <span class="stat-label">{{ $t("CPU") }}</span>
-                        <span class="stat-value">{{ cpuNow }}</span>
-                    </div>
-                    <SparklineChart :points="cpuHistory" :format="formatCpu" />
+        <!-- Dockge itself. Stays while the server restarts during an update. -->
+        <template v-if="online || $root.selfUpdates[agentKey]">
+            <h2>{{ $t("selfUpdateTitle") }}</h2>
+            <SelfUpdate :key="agentKey" :agent-key="agentKey" />
+        </template>
+
+        <h2>{{ $t("manageServer") }}</h2>
+        <div class="shadow-box big-padding">
+            <form @submit.prevent="updateName">
+                <label for="updatedName" class="form-label">{{ $t("Friendly Name") }}</label>
+                <div class="update-name">
+                    <input id="updatedName" v-model="updatedName" type="text" class="form-control" maxlength="60" :placeholder="name" />
+                    <button type="submit" class="act">{{ $t("Update Name") }}</button>
                 </div>
-                <div class="shadow-box stat-tile">
-                    <div class="stat-head">
-                        <span class="stat-label">{{ $t("memory") }}</span>
-                        <span class="stat-value">{{ memNow }}</span>
-                    </div>
-                    <SparklineChart :points="memHistory" :format="formatBytes" />
-                </div>
-            </div>
-            <p v-else class="offline-note mb-4">{{ $t("serverOfflineStatsMsg") }}</p>
+            </form>
 
-            <!-- Stacks -->
-            <h2 class="mb-3">{{ $t("stacksOnServer") }}</h2>
-            <div class="shadow-box big-padding mb-4">
-                <StackListItem
-                    v-for="(stack, index) in stacks"
-                    :key="index" :stack="stack"
-                />
-                <p v-if="stacks.length === 0" class="mb-0">{{ $t("noStacksOnServer") }}</p>
-            </div>
+            <template v-if="agentKey !== ''">
+                <button type="button" class="btn btn-danger mt-4" @click="showRemoveDialog = true">{{ $t("removeAgent") }}</button>
 
-            <!-- Manage (remote agents only) -->
-            <template v-if="endpoint !== 'current'">
-                <h2 class="mb-3">{{ $t("manageServer") }}</h2>
-                <div class="shadow-box big-padding mb-4">
-                    <form class="mb-4" @submit.prevent="updateName">
-                        <label for="updatedName" class="form-label">{{ $t("Friendly Name") }}</label>
-                        <div class="update-name">
-                            <input id="updatedName" v-model="updatedName" type="text" class="form-control" />
-                            <button type="submit" class="btn btn-normal">{{ $t("Update Name") }}</button>
-                        </div>
-                    </form>
-
-                    <button class="btn btn-danger" @click="showRemoveDialog = true">{{ $t("removeAgent") }}</button>
-
-                    <BModal v-model="showRemoveDialog" :okTitle="$t('removeAgent')" okVariant="danger" @ok="removeAgent">
-                        <p>{{ agent?.url }}</p>
-                        {{ $t("removeAgentMsg") }}
-                    </BModal>
-                </div>
+                <BModal v-model="showRemoveDialog" :okTitle="$t('removeAgent')" okVariant="danger" @ok="removeAgent">
+                    <p>{{ agent?.url }}</p>
+                    {{ $t("removeAgentMsg") }}
+                </BModal>
             </template>
         </div>
-    </transition>
+    </div>
 </template>
 
 <script>
-import StackListItem from "../components/StackListItem.vue";
-import SparklineChart from "../components/SparklineChart.vue";
-import { statusNameShort, RUNNING, EXITED } from "../../../common/util-common";
-
-// Rolling buffer: 120 samples at 5s = last 10 minutes
-const MAX_SAMPLES = 120;
-const POLL_INTERVAL = 5000;
-
-let statsTimeout = null;
+import SelfUpdate from "../components/SelfUpdate.vue";
+import StackRow from "../components/StackRow.vue";
 
 export default {
     components: {
-        StackListItem,
-        SparklineChart,
+        SelfUpdate,
+        StackRow,
     },
     data() {
         return {
             updatedName: "",
             showRemoveDialog: false,
-            dockerStats: {},
-            cpuHistory: [],
-            memHistory: [],
-            stopStats: false,
         };
     },
     computed: {
-        endpoint() {
-            return decodeURIComponent(this.$route.params.endpoint);
-        },
-
-        /** Key into $root.agentList / agentStatusList ("" = local agent) */
+        /** Key into $root.agentList ("" = this instance) */
         agentKey() {
-            return this.endpoint === "current" ? "" : this.endpoint;
+            const endpoint = decodeURIComponent(this.$route.params.endpoint);
+            return endpoint === "current" ? "" : endpoint;
         },
 
         agent() {
             return this.$root.agentList[this.agentKey];
         },
 
-        status() {
-            return this.$root.agentStatusList[this.agentKey] || "offline";
+        name() {
+            return this.$root.serverName(this.agentKey);
+        },
+
+        savedName() {
+            return this.agentKey === "" ? this.$root.looks["server:"]?.name : this.agent?.name;
+        },
+
+        online() {
+            return this.$root.agentStatusList[this.agentKey] === "online";
         },
 
         version() {
             return this.$root.agentVersion(this.agentKey);
         },
 
-        outdated() {
-            return this.$root.isAgentOutdated(this.agentKey);
-        },
-
-        displayName() {
-            if (this.endpoint === "current") {
-                return this.$t("currentEndpoint");
-            }
-            return this.$root.endpointDisplayFunction(this.endpoint) || this.endpoint;
-        },
-
         stacks() {
-            return Object.values(this.$root.completeStackList)
-                .filter(stack => (stack.endpoint || "current") === this.endpoint)
-                .sort((s1, s2) => {
-                    if (s1.status !== s2.status) {
-                        if (s1.status === RUNNING) {
-                            return -1;
-                        } else if (s2.status === RUNNING) {
-                            return 1;
-                        } else if (s1.status === EXITED) {
-                            return -1;
-                        } else if (s2.status === EXITED) {
-                            return 1;
-                        }
-                    }
-                    return s1.name.localeCompare(s2.name);
-                });
-        },
-
-        activeNum() {
-            return this.stacks.filter(stack => statusNameShort(stack.status) === "active").length;
-        },
-        exitedNum() {
-            return this.stacks.filter(stack => statusNameShort(stack.status) === "exited").length;
-        },
-        inactiveNum() {
-            return this.stacks.filter(stack => statusNameShort(stack.status) === "inactive").length;
-        },
-
-        containerCount() {
-            return Object.keys(this.dockerStats).length;
-        },
-
-        cpuNow() {
-            const last = this.cpuHistory[this.cpuHistory.length - 1];
-            return last ? this.formatCpu(last.v) : "–";
-        },
-
-        memNow() {
-            const last = this.memHistory[this.memHistory.length - 1];
-            return last ? this.formatBytes(last.v) : "–";
+            return this.$root.stacksOn(this.agentKey);
         },
     },
     watch: {
-        agent: {
-            handler() {
-                this.updatedName = this.agent?.name || "";
+        savedName: {
+            handler(name) {
+                this.updatedName = name || "";
             },
             immediate: true,
         },
-
-        // Changing server: reset the live buffers and sample right away
-        endpoint() {
-            this.dockerStats = {};
-            this.cpuHistory = [];
-            this.memHistory = [];
-            this.requestStats();
-        },
-    },
-    mounted() {
-        this.requestStats();
-    },
-    beforeUnmount() {
-        this.stopStats = true;
-        clearTimeout(statsTimeout);
     },
     methods: {
-        requestStats() {
-            clearTimeout(statsTimeout);
-
-            if (this.status !== "online") {
-                // Come back later in case the server comes online
-                statsTimeout = setTimeout(() => this.requestStats(), POLL_INTERVAL);
+        updateName() {
+            // This instance is not in its own list of agents
+            if (this.agentKey === "") {
+                this.$root.saveLook("server:", {
+                    ...this.$root.looks["server:"],
+                    name: this.updatedName,
+                });
                 return;
             }
-
-            this.$root.emitAgent(this.agentKey, "dockerStats", (res) => {
-                if (res.ok) {
-                    this.dockerStats = res.dockerStats;
-                    this.addSample(res.dockerStats);
-                }
-                if (!this.stopStats) {
-                    statsTimeout = setTimeout(() => this.requestStats(), POLL_INTERVAL);
-                }
-            });
-        },
-
-        addSample(dockerStats) {
-            let cpu = 0;
-            let memUsed = 0;
-
-            for (const stat of Object.values(dockerStats)) {
-                cpu += parseFloat(stat.CPUPerc) || 0;
-                const memParts = (stat.MemUsage || "").split(" / ");
-                memUsed += this.parseSize(memParts[0]);
-            }
-
-            const t = Date.now();
-            this.cpuHistory.push({ t,
-                v: cpu });
-            this.memHistory.push({ t,
-                v: memUsed });
-
-            if (this.cpuHistory.length > MAX_SAMPLES) {
-                this.cpuHistory.shift();
-                this.memHistory.shift();
-            }
-        },
-
-        /**
-         * Parse a docker stats size string (e.g. "412.3MiB") into bytes
-         * @param {string} size Size string from docker stats
-         * @returns {number} Size in bytes
-         */
-        parseSize(size) {
-            const match = /^([\d.]+)\s*([A-Za-z]+)$/.exec((size || "").trim());
-            if (!match) {
-                return 0;
-            }
-            const units = {
-                "B": 1,
-                "kB": 1000,
-                "MB": 1000 ** 2,
-                "GB": 1000 ** 3,
-                "TB": 1000 ** 4,
-                "KiB": 1024,
-                "MiB": 1024 ** 2,
-                "GiB": 1024 ** 3,
-                "TiB": 1024 ** 4,
-            };
-            return parseFloat(match[1]) * (units[match[2]] || 1);
-        },
-
-        formatCpu(value) {
-            return value.toFixed(1) + "%";
-        },
-
-        formatBytes(bytes) {
-            if (bytes >= 1024 ** 3) {
-                return (bytes / 1024 ** 3).toFixed(2) + " GiB";
-            }
-            if (bytes >= 1024 ** 2) {
-                return (bytes / 1024 ** 2).toFixed(1) + " MiB";
-            }
-            if (bytes >= 1024) {
-                return (bytes / 1024).toFixed(0) + " KiB";
-            }
-            return bytes.toFixed(0) + " B";
-        },
-
-        updateName() {
             this.$root.getSocket().emit("updateAgent", this.agent.url, this.updatedName, (res) => {
                 this.$root.toastRes(res);
             });
         },
 
         removeAgent() {
-            const url = this.agent.url;
-            this.$root.getSocket().emit("removeAgent", url, (res) => {
+            const endpoint = this.agentKey;
+            this.$root.getSocket().emit("removeAgent", this.agent.url, (res) => {
+                this.$root.toastRes(res);
                 if (res.ok) {
-                    this.$root.toastRes(res);
-
-                    let urlObj = new URL(url);
-                    let endpoint = urlObj.host;
-
-                    // Remove the stack list and status list of the removed agent
+                    // Remove everything known about the removed server
                     delete this.$root.allAgentStackList[endpoint];
-
+                    delete this.$root.agentVersionList[endpoint];
+                    delete this.$root.selfUpdates[endpoint];
                     this.$router.push("/");
                 }
             });
@@ -324,67 +130,36 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-@import "../styles/vars";
-
-.agent-url {
-    color: $dark-font-color3;
-    font-size: 14px;
-}
-
-.stat-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-    gap: 15px;
-}
-
-.chart-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 15px;
-}
-
-.stat-tile {
-    padding: 15px 20px;
-}
-
-.stat-label {
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: $dark-font-color3;
-}
-
-.stat-value {
-    font-size: 26px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.3;
-}
-
-.stat-head {
+.head {
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 8px;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 28px;
 
-    .stat-value {
-        font-size: 20px;
+    h1 {
+        margin: 0;
+        overflow-wrap: anywhere;
     }
 }
 
-.offline-note {
-    color: $dark-font-color3;
-    font-size: 14px;
+.address {
+    display: block;
+    margin: 4px 0;
+    color: var(--soft);
+}
+
+.rows {
+    display: grid;
+    gap: 18px;
+}
+
+h2 {
+    margin: 42px 0 14px;
 }
 
 .update-name {
     display: flex;
     gap: 10px;
-    max-width: 400px;
-
-    input {
-        flex: 1;
-    }
+    max-width: 460px;
 }
 </style>

@@ -44,6 +44,7 @@ A Dockge instance can add **itself** as an agent (url: `http://localhost:5001`) 
 - Run N dockge containers on one shared docker network
 - Seed each with addAgent calls to the other containers' http://<container-name>:5001 endpoints
 - **Caveat**: all containers share the host daemon, so `docker compose ls`-derived stack lists show every project on every agent as unmanaged entries (not just the agent's own)
+- `extra/dev-fleet` replaces this hand-seeded approach (see Demo Fleet below).
 
 ## dockerStats Socket Event & Live Polling
 
@@ -72,6 +73,30 @@ const poll = () => {
 
 For live server graphs: client-side rolling buffer of 120 samples = 10 minutes at 5s intervals. CPU = sum of per-container CPUPerc; Memory = sum of parsed MemUsage bytes.
 
+## Docker CLI Config & Plugins (DOCKER_CONFIG)
+
+- Dockge sets `DOCKER_CONFIG=<dataDir>/docker` at startup (unless already set), so registry credentials live in the persisted data volume.
+- Relocating DOCKER_CONFIG hides CLI plugins installed under `~/.docker/cli-plugins` (Docker Desktop/OrbStack on macOS): `docker compose` and `docker buildx` become "unknown command". Startup symlinks `~/.docker/cli-plugins` and `~/.docker/contexts` into the new dir.
+- In the Dockge image, compose comes from apt `docker-compose-plugin` in `/usr/libexec/docker/cli-plugins`, so it is unaffected. buildx is NOT installed in the image; `docker manifest` is.
+- Every docker/compose spawn (childProcessAsync) and node-pty Terminal (defaults env to process.env) inherits DOCKER_CONFIG. Don't pass a custom env to spawns without preserving it.
+
+## Registry Auth & Network Namespaces
+
+- `docker login` / `docker pull` auth checks are performed by the **daemon** (host network namespace). Dockge's own registry HEAD lookups run **inside the Dockge container**, so a registry at `localhost:<port>` on the host is unreachable for lookups (shows "unknown") while pulls still work.
+- Test trick: run the registry with `REGISTRY_HTTP_ADDR=:5055`, publish `5055:5055` and the Dockge port, then start Dockge with `--network container:<registry>` so `localhost:5055` works for both.
+- `registry:2` with htpasswd uses a Basic auth challenge. Docker Hub and ghcr.io use the Bearer token flow (an anonymous token works for public images). Docker Hub HEAD requests don't count toward pull limits.
+- When testing Dockge's registry login on macOS, use a fake HOME so the real `~/.docker` is untouched.
+
+## Agent Socket Behavior
+
+- Agents send `info` twice: before login with version hidden (undefined), then after login (afterLogin → sendInfo) with the version. Only forward string versions.
+- Agents on older Dockge versions silently never call back for unknown socket events, so the UI must time out (used for the registries page: 10 s).
+
+## Test Scripts (tsx)
+
+- The repo is `"type": "module"`. tsx test scripts outside the repo must use `.mts`; otherwise they load as CJS and default imports like `promisify-child-process` come back undefined.
+- Import node_modules by absolute path to the `.mjs` entry, and run tsx with `--tsconfig /Users/tbird/dev/dockge/tsconfig.json`.
+
 ## Agent Key Translation
 
 - `agentList` and `agentStatusList` are keyed by endpoint: `""` (empty string) = local agent, or `"host:port"` = remote agent
@@ -91,3 +116,39 @@ For accessible color charts, use OKLCH lightness ranges validated via the datavi
 - **Dark mode**: L 0.48–0.67
 
 **Known failure**: Dockge's `$primary` color #74c2ff has contrast 1.93:1 against white (fails WCAG AA). Valid alternatives: #2e86d9 (light) / #3d90dc (dark) for stat charts.
+
+## Demo Fleet (extra/dev-fleet)
+
+`extra/dev-fleet/fleet.sh up | publish | ui | down` runs the demo fleet.
+- Three fake servers, each a Docker-in-Docker container. Dockge never sees the Mac's own containers.
+- App at http://localhost:5001 (no sign-in). Sign-in variant at http://localhost:5003. Hot reload (Vite) at 5173.
+- `publish` builds the working tree and pushes it to the fleet's registry. Then use Update Dockge in the UI.
+- The registry shares each server's network, so nested Docker reaches it as `localhost:5000` without TLS.
+- The bridge-network demo server cannot check for updates, because Dockge's own lookup runs inside its container.
+
+## Self-Update of the Dockge Container
+
+- A container cannot replace itself: the command dies with it. Use a separate helper container with `--volumes-from` plus a read-only bind mount of the compose folder at the same path.
+- Tag the old image before pulling. Otherwise it can be garbage collected once the tag moves.
+
+## Container Exit Codes
+
+- `docker stop` exit codes 130, 137 and 143 mean the container was asked to stop, not that it failed.
+- Exit 0 without a restart policy means a finished job, not a crash.
+
+## Login Rate Limit
+
+- The login limit is 20 per minute per server. Every page load signs in to each agent that requires sign-in.
+- Fast browser tests hit the limit, and the agent then shows offline.
+
+## Vue Scoped Styles
+
+- Scoped styles also match the root element of a child component. A generic class such as `.off` in a parent leaks into the child. Use a more specific selector.
+
+## Frontend Build Notes
+
+- A vite build rewrites `frontend/components.d.ts`. `extra/dev-fleet/fleet.sh` restores it. A new component needs its line in that file.
+
+## Shell Notes
+
+- zsh does not split unquoted variables into words, so `$CMD args` fails in ad hoc checks. Use a bash script file instead.

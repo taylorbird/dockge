@@ -2,11 +2,19 @@
     <div>
         <div v-if="settingsLoaded" class="my-4">
             <!-- Change Password -->
-            <template v-if="!settings.disableAuth">
-                <p>
-                    {{ $t("Current User") }}: <strong>{{ $root.username }}</strong>
-                    <button v-if="! settings.disableAuth" id="logout-btn" class="btn btn-danger ms-4 me-2 mb-2" @click="$root.logout">{{ $t("Logout") }}</button>
-                </p>
+            <div v-if="!authEnabled" class="alert alert-info">
+                <i18n-t keypath="authOffMsg" tag="span">
+                    <template #envVar><code>DOCKGE_AUTH=true</code></template>
+                </i18n-t>
+            </div>
+            <template v-else>
+                <div class="account">
+                    <button type="button" class="user-icon focusable" :aria-label="$t('lookChange', [ $root.username ])" @click="$root.pickLook('user', $root.username)">
+                        <LookIcon :name="$root.username || '?'" :look="$root.looks.user" :size="72" />
+                    </button>
+                    <strong>{{ $root.username }}</strong>
+                    <button id="logout-btn" type="button" class="act" @click="$root.logout">{{ $t("Logout") }}</button>
+                </div>
 
                 <h5 class="my-4 settings-subheading">{{ $t("Change Password") }}</h5>
                 <form class="mb-3" @submit.prevent="savePassword">
@@ -65,7 +73,7 @@
             </template>
 
             <!-- TODO: Hidden for now -->
-            <div v-if="! settings.disableAuth && false" class="mt-5 mb-3">
+            <div v-if="false" class="mt-5 mb-3">
                 <h5 class="my-4 settings-subheading">
                     {{ $t("Two Factor Authentication") }}
                 </h5>
@@ -79,58 +87,19 @@
                     </button>
                 </div>
             </div>
-
-            <div class="my-4">
-                <!-- Advanced -->
-                <h5 class="my-4 settings-subheading">{{ $t("Advanced") }}</h5>
-
-                <div class="mb-4">
-                    <button v-if="settings.disableAuth" id="enableAuth-btn" class="btn btn-outline-primary me-2 mb-2" @click="enableAuth">{{ $t("Enable Auth") }}</button>
-                    <button v-if="! settings.disableAuth" id="disableAuth-btn" class="btn btn-primary me-2 mb-2" @click="confirmDisableAuth">{{ $t("Disable Auth") }}</button>
-                </div>
-            </div>
         </div>
 
         <TwoFADialog ref="TwoFADialog" />
-
-        <Confirm ref="confirmDisableAuth" btn-style="btn-danger" :yes-text="$t('I understand, please disable')" :no-text="$t('Leave')" @yes="disableAuth">
-            <i18n-t keypath="disableauth.message1" tag="p">
-                <template #disableAuth>
-                    <strong>{{ $t('disableAuth') }}</strong>
-                </template>
-            </i18n-t>
-
-            <i18n-t keypath="disableauth.message2" tag="p">
-                <template #scenarios>
-                    <strong>{{ $t('scenarios') }}</strong>
-                </template>
-            </i18n-t>
-
-            <p>{{ $t("Please use this option carefully!") }}</p>
-
-            <div class="mb-3">
-                <label for="current-password2" class="form-label">
-                    {{ $t("Current Password") }}
-                </label>
-                <input
-                    id="current-password2"
-                    v-model="password.currentPassword"
-                    type="password"
-                    class="form-control"
-                    required
-                />
-            </div>
-        </Confirm>
     </div>
 </template>
 
 <script>
-import Confirm from "../../components/Confirm.vue";
+import LookIcon from "../../components/LookIcon.vue";
 import TwoFADialog from "../../components/TwoFADialog.vue";
 
 export default {
     components: {
-        Confirm,
+        LookIcon,
         TwoFADialog
     },
 
@@ -146,11 +115,8 @@ export default {
     },
 
     computed: {
-        settings() {
-            return this.$parent.$parent.$parent.settings;
-        },
-        saveSettings() {
-            return this.$parent.$parent.$parent.saveSettings;
+        authEnabled() {
+            return this.$root.info.authEnabled !== false;
         },
         settingsLoaded() {
             return this.$parent.$parent.$parent.settingsLoaded;
@@ -181,33 +147,27 @@ export default {
                     });
             }
         },
-
-        /** Disable authentication for web app access */
-        disableAuth() {
-            this.settings.disableAuth = true;
-
-            // Need current password to disable auth
-            // Set it to empty if done
-            this.saveSettings(() => {
-                this.password.currentPassword = "";
-                this.$root.username = null;
-                this.$root.socketIO.token = "autoLogin";
-            }, this.password.currentPassword);
-        },
-
-        /** Enable authentication for web app access */
-        enableAuth() {
-            this.settings.disableAuth = false;
-            this.saveSettings();
-            this.$root.storage().removeItem("token");
-            location.reload();
-        },
-
-        /** Show confirmation dialog for disable auth */
-        confirmDisableAuth() {
-            this.$refs.confirmDisableAuth.show();
-        },
-
     },
 };
 </script>
+
+<style lang="scss" scoped>
+.account {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    font-size: 22px;
+
+    .act {
+        font-size: 16px;
+    }
+}
+
+.user-icon {
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    background: none;
+}
+</style>

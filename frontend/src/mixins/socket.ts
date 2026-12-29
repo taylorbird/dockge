@@ -51,6 +51,15 @@ export default defineComponent({
             agentVersionList: {
 
             },
+
+            // IP address of each server, keyed by endpoint
+            serverAddresses: {},
+
+            // Icon of the user ("user") and name of this server ("server:")
+            looks: {},
+
+            // Text in the header's search box
+            stackSearch: "",
         };
     },
     computed: {
@@ -170,6 +179,29 @@ export default defineComponent({
                 return false;
             }
             return compareDockgeVersions(version, this.fleetLatestVersion) < 0;
+        },
+
+        /**
+         * Name of a server for display
+         * @param endpoint Agent endpoint ("" = this instance)
+         * @returns Name
+         */
+        serverName(endpoint : string) : string {
+            if (endpoint === "") {
+                return this.looks["server:"]?.name || this.$t("thisServer");
+            }
+            return this.endpointDisplayFunction(endpoint) || endpoint;
+        },
+
+        /**
+         * All stacks of one server
+         * @param endpoint Agent endpoint ("" = this instance)
+         * @returns Stacks sorted by name
+         */
+        stacksOn(endpoint : string) {
+            return Object.values(this.completeStackList)
+                .filter(stack => (stack.endpoint || "") === endpoint)
+                .sort((a, b) => a.name.localeCompare(b.name));
         },
 
         endpointDisplayFunction(endpoint : string) {
@@ -327,6 +359,14 @@ export default defineComponent({
 
             socket.on("agentVersion", (res) => {
                 this.agentVersionList[res.endpoint] = res.version;
+            });
+
+            socket.on("serverAddress", (res) => {
+                this.serverAddresses[res.endpoint] = res.address;
+            });
+
+            socket.on("looks", (looks) => {
+                this.looks = looks;
             });
 
             socket.on("agentList", (res) => {

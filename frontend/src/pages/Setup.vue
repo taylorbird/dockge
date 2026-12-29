@@ -37,7 +37,7 @@
                     <label for="repeat">{{ $t("Repeat Password") }}</label>
                 </div>
 
-                <button class="w-100 btn btn-primary mt-3" type="submit" :disabled="processing" data-cy="submit-setup-form">
+                <button class="w-100 act go mt-3" type="submit" :disabled="processing" data-cy="submit-setup-form">
                     {{ $t("Create") }}
                 </button>
             </form>
@@ -128,11 +128,12 @@ export default {
 }
 
 .form {
-
     width: 100%;
-    max-width: 330px;
-    padding: 15px;
+    max-width: 420px;
+    padding: 30px 26px;
     margin: auto;
+    border-radius: 16px;
+    background: var(--card);
     text-align: center;
 }
 </style>

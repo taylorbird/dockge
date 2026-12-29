@@ -1,0 +1,225 @@
+/*
+ * Colors and shapes shared by the header, sidebar, stack rows and stack page.
+ */
+body {
+    --bg: #dcefff;
+    --bg2: #e3f8ee;
+    --card: #fff;
+    --inset: #eef6fd;
+    --ink: #10203d;
+    --soft: #4a5d7c;
+    --line: #c9def1;
+    --tile: #d5e6f6;
+    --link: #0a5fa8;
+    --bad-text: #b3261e;
+    --sky: #74c2ff;
+    --mint: #86e6a9;
+    --sun: #ffc94d;
+    // Text on any of the bright colors, in both themes
+    --on-color: #08182c;
+
+    min-height: 100vh;
+    color: var(--ink);
+    background: linear-gradient(160deg, var(--bg), var(--bg2)) fixed;
+
+    &.dark {
+        --bg: #0a1226;
+        --bg2: #0c2130;
+        --card: #14203b;
+        --inset: #0d1730;
+        --ink: #f1f6ff;
+        --soft: #a3b5d3;
+        --line: #2c3d63;
+        --tile: #2a3a60;
+        --link: #74c2ff;
+        --bad-text: #ff9b93;
+
+        color: var(--ink);
+    }
+}
+
+// Behind the page when it is scrolled past its end
+html:has(body.dark) {
+    background: #0c2130;
+}
+
+.page-width {
+    width: min(1840px, 100% - clamp(32px, 6vw, 112px));
+    margin-inline: auto;
+
+    @media (max-width: 900px) {
+        width: calc(100% - 32px);
+    }
+}
+
+.mono {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+.soft {
+    color: var(--soft);
+    font-weight: 600;
+}
+
+// Buttons
+.act {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 9px;
+    color: var(--ink);
+    background: var(--card);
+    box-shadow: inset 0 0 0 2px var(--line);
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover {
+        box-shadow: inset 0 0 0 2px var(--soft);
+    }
+
+    &:disabled {
+        opacity: 0.6;
+    }
+
+    &.square {
+        width: 44px;
+        padding: 0;
+        flex: none;
+    }
+
+    &.go {
+        color: var(--on-color);
+        background: linear-gradient(135deg, var(--sky) 55%, var(--mint));
+        box-shadow: none;
+    }
+
+    &.update {
+        color: #3a2600;
+        background: var(--sun);
+        box-shadow: none;
+    }
+}
+
+a.act {
+    color: var(--ink) !important;
+
+    &.go {
+        color: var(--on-color) !important;
+    }
+}
+
+.act:focus-visible,
+.focusable:focus-visible {
+    outline: 3px solid var(--link);
+    outline-offset: 2px;
+}
+
+// Two-option switch
+.segments {
+    display: inline-flex;
+    padding: 4px;
+    border-radius: 11px;
+    background: var(--card);
+    box-shadow: inset 0 0 0 2px var(--line);
+
+    button {
+        min-height: 38px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 7px;
+        color: inherit;
+        background: none;
+        font-weight: 700;
+
+        &[aria-pressed="true"] {
+            color: var(--card);
+            background: var(--ink);
+        }
+    }
+}
+
+// Status: green = running, yellow = needs a look, red = failed. Off is not part of the stoplight: a single gray dot.
+// The only bright colors in a row, so they are used for nothing else.
+[class*="tone-"] {
+    --strip: var(--tone);
+}
+
+.tone-running {
+    --tone: #86e6a9;
+    --tone-ink: #14573a;
+    --tone-text: #17703f;
+}
+
+.tone-partial,
+.tone-unhealthy,
+.tone-starting {
+    --tone: #ffd21f;
+    --tone-ink: #574300;
+    --tone-text: #7d5c00;
+}
+
+.tone-failed {
+    --tone: #ff5a4f;
+    --tone-ink: #5c0d08;
+    --tone-text: #b8221a;
+}
+
+.tone-finished,
+.tone-stopped,
+.tone-inactive,
+.tone-unknown {
+    --tone: #8494b2;
+    --tone-ink: #1f2b45;
+    --tone-text: var(--soft);
+    --strip: radial-gradient(circle, var(--tone) 2.4px, transparent 2.9px) center no-repeat;
+}
+
+// Bright enough to read on dark
+.dark .tone-running,
+.dark .tone-partial,
+.dark .tone-unhealthy,
+.dark .tone-starting,
+.dark .tone-failed {
+    --tone-text: var(--tone);
+}
+
+.dark .tone-failed {
+    --tone-text: #ff857c;
+}
+
+// A muted version of the stack's color with a light symbol
+.dimmed {
+    color: color-mix(in srgb, var(--c) 34%, #fff) !important;
+    background: color-mix(in srgb, var(--c) 36%, #101c38) !important;
+}
+
+.form-control::placeholder {
+    color: var(--soft);
+    opacity: 0.8;
+}
+
+.alert code {
+    color: inherit;
+    background: rgb(0 0 0 / 10%);
+}
+
+.modal-content {
+    color: var(--ink);
+    background-color: var(--card) !important;
+}
+
+.form-control,
+.form-select {
+    border-width: 2px;
+    border-color: var(--line);
+}
+
+.terminal .xterm-viewport,
+.main-terminal {
+    border-radius: 9px;
+}

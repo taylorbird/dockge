@@ -2,12 +2,17 @@
     <div class="shadow-box big-padding mb-3 container">
         <div class="row">
             <div class="col-5">
-                <h4>{{ name }}</h4>
+                <div class="title">
+                    <button type="button" class="look-button focusable" :disabled="isEditMode" :aria-label="$t('lookChange', [ name ])" @click="$emit('pick-look')">
+                        <LookIcon :name="name" :look="look" :images="[ envsubstService.image ]" :size="46" />
+                    </button>
+                    <h4>{{ name }}</h4>
+                </div>
                 <div class="image mb-2">
                     <span class="me-1">{{ imageName }}:</span><span class="tag">{{ imageTag }}</span>
                 </div>
                 <div v-if="!isEditMode">
-                    <span class="badge me-1" :class="bgStyle">{{ status }}</span>
+                    <span class="badge status me-1" :class="toneClass">{{ status }}</span>
 
                     <a v-for="port in (ports ?? envsubstService.ports)" :key="port" :href="parsePort(port).url" target="_blank">
                         <span class="badge me-1 bg-secondary">{{ parsePort(port).display }}</span>
@@ -194,11 +199,13 @@ import { defineComponent } from "vue";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { parseDockerPort } from "../../../common/util-common";
 import DockerStat from "./DockerStat.vue";
+import LookIcon from "./LookIcon.vue";
 
 export default defineComponent({
     components: {
         FontAwesomeIcon,
-        DockerStat
+        DockerStat,
+        LookIcon,
     },
     props: {
         name: {
@@ -220,12 +227,18 @@ export default defineComponent({
         dockerStats: {
             type: Object,
             default: null
-        }
+        },
+        /** Chosen icon and color */
+        look: {
+            type: Object,
+            default: null,
+        },
     },
     emits: [
         "start-service",
         "stop-service",
-        "restart-service"
+        "restart-service",
+        "pick-look",
     ],
     data() {
         return {
@@ -243,13 +256,16 @@ export default defineComponent({
             return list;
         },
 
-        bgStyle() {
+        /** Same status colors as the stacks */
+        toneClass() {
             if (this.status === "running" || this.status === "healthy") {
-                return "bg-primary";
-            } else if (this.status === "unhealthy") {
-                return "bg-danger";
+                return "tone-running";
+            } else if ([ "unhealthy", "starting" ].includes(this.status)) {
+                return "tone-unhealthy";
+            } else if ([ "restarting", "dead" ].includes(this.status)) {
+                return "tone-failed";
             } else {
-                return "bg-secondary";
+                return "tone-stopped";
             }
         },
 
@@ -387,12 +403,38 @@ export default defineComponent({
 @import "../styles/vars";
 
 .container {
-    .image {
-        font-size: 0.8rem;
-        color: #6c757d;
-        .tag {
-            color: #33383b;
+    // Fill the column instead of Bootstrap's fixed page widths
+    max-width: none;
+
+    .title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 8px;
+
+        h4 {
+            margin: 0;
+            overflow-wrap: anywhere;
         }
+    }
+
+    .status {
+        color: var(--tone-ink);
+        background: var(--tone);
+    }
+
+    .look-button {
+        padding: 0;
+        border: 0;
+        border-radius: 10px;
+        background: none;
+    }
+
+    .image {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.8rem;
+        color: var(--soft);
+        overflow-wrap: anywhere;
     }
 
     .function {
@@ -406,7 +448,7 @@ export default defineComponent({
 
     .stats {
         font-size: 0.8rem;
-        color: #6c757d;
+        color: var(--soft);
     }
 }
 </style>

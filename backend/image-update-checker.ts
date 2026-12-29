@@ -274,7 +274,7 @@ async function getRunningServices(stackName : string) : Promise<RunningService[]
     return [ ...services.values() ];
 }
 
-async function getLocalDigests(imageID : string) : Promise<string[]> {
+export async function getLocalDigests(imageID : string) : Promise<string[]> {
     try {
         const res = await childProcessAsync.spawn("docker", [ "image", "inspect", "--format", "{{json .RepoDigests}}", imageID ], {
             encoding: "utf-8",

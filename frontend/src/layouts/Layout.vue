@@ -9,79 +9,60 @@
             </div>
         </div>
 
-        <!-- Desktop header -->
-        <header v-if="! $root.isMobile" class="d-flex flex-wrap justify-content-center py-3 mb-3 border-bottom">
-            <router-link to="/" class="d-flex align-items-center mb-3 mb-md-0 me-md-auto text-dark text-decoration-none">
-                <object class="bi me-2 ms-4" width="40" height="40" data="/icon.svg" />
-                <span class="fs-4 title">Dockge</span>
-            </router-link>
+        <header v-if="$root.loggedIn">
+            <div class="page-width bar">
+                <router-link to="/" class="brand focusable" @click="$root.stackSearch = ''">
+                    <object width="42" height="42" data="/icon.svg" aria-hidden="true" tabindex="-1" />
+                    <span>Dockge</span>
+                </router-link>
 
-            <a v-if="hasNewVersion" target="_blank" href="https://github.com/louislam/dockge/releases" class="btn btn-warning me-3">
-                <font-awesome-icon icon="arrow-alt-circle-up" /> {{ $t("newUpdate") }}
-            </a>
+                <input
+                    v-model="$root.stackSearch" type="search" class="search focusable" autocomplete="off"
+                    :placeholder="$t('findStack')" :aria-label="$t('findStack')" @input="showResults"
+                />
 
-            <ul class="nav nav-pills">
-                <li v-if="$root.loggedIn" class="nav-item me-2">
-                    <router-link to="/" class="nav-link">
-                        <font-awesome-icon icon="home" /> {{ $t("home") }}
-                    </router-link>
-                </li>
+                <router-link to="/compose" class="act go new-stack" :aria-label="$t('newStack')">
+                    <font-awesome-icon icon="plus" /> <span>{{ $t("newStack") }}</span>
+                </router-link>
 
-                <li v-if="$root.loggedIn" class="nav-item me-2">
-                    <router-link to="/console" class="nav-link">
-                        <font-awesome-icon icon="terminal" /> {{ $t("console") }}
-                    </router-link>
-                </li>
+                <div class="dropdown">
+                    <button type="button" class="menu-button focusable" data-bs-toggle="dropdown" aria-expanded="false" :aria-label="$t('menu')">
+                        <LookIcon v-if="signedIn" :name="$root.username" :look="$root.looks.user" :size="44" />
+                        <span v-else class="act square"><font-awesome-icon icon="gear" /></span>
+                    </button>
 
-                <li v-if="$root.loggedIn" class="nav-item">
-                    <div class="dropdown dropdown-profile-pic">
-                        <div class="nav-link" data-bs-toggle="dropdown">
-                            <div class="profile-pic">{{ $root.usernameFirstChar }}</div>
-                            <font-awesome-icon icon="angle-down" />
-                        </div>
-
-                        <!-- Header's Dropdown Menu -->
-                        <ul class="dropdown-menu">
-                            <!-- Username -->
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <template v-if="signedIn">
+                            <li><span class="dropdown-item-text soft">{{ $root.username }}</span></li>
                             <li>
-                                <i18n-t v-if="$root.username != null" tag="span" keypath="signedInDisp" class="dropdown-item-text">
-                                    <strong>{{ $root.username }}</strong>
-                                </i18n-t>
-                                <span v-if="$root.username == null" class="dropdown-item-text">{{ $t("signedInDispDisabled") }}</span>
-                            </li>
-
-                            <li><hr class="dropdown-divider"></li>
-
-                            <!-- Functions -->
-
-                            <!--<li>
-                                <router-link to="/registry" class="dropdown-item" :class="{ active: $route.path.includes('settings') }">
-                                    <font-awesome-icon icon="warehouse" /> {{ $t("registry") }}
-                                </router-link>
-                            </li>-->
-
-                            <li>
-                                <button class="dropdown-item" @click="scanFolder">
-                                    <font-awesome-icon icon="arrows-rotate" /> {{ $t("scanFolder") }}
-                                </button>
-                            </li>
-
-                            <li>
-                                <router-link to="/settings/general" class="dropdown-item" :class="{ active: $route.path.includes('settings') }">
-                                    <font-awesome-icon icon="cog" /> {{ $t("Settings") }}
+                                <router-link to="/settings/security" class="dropdown-item">
+                                    <font-awesome-icon icon="user" fixed-width /> {{ $t("yourAccount") }}
                                 </router-link>
                             </li>
-
-                            <li>
-                                <button class="dropdown-item" @click="$root.logout">
-                                    <font-awesome-icon icon="sign-out-alt" />
-                                    {{ $t("Logout") }}
-                                </button>
-                            </li>
-                        </ul>
-                    </div>
-                </li>
-            </ul>
+                        </template>
+                        <li>
+                            <router-link to="/settings/general" class="dropdown-item">
+                                <font-awesome-icon icon="gear" fixed-width /> {{ $t("Settings") }}
+                            </router-link>
+                        </li>
+                        <li>
+                            <router-link to="/console" class="dropdown-item">
+                                <font-awesome-icon icon="terminal" fixed-width /> {{ $t("console") }}
+                            </router-link>
+                        </li>
+                        <li>
+                            <button type="button" class="dropdown-item" @click="scanFolder">
+                                <font-awesome-icon icon="arrows-rotate" fixed-width /> {{ $t("scanFolder") }}
+                            </button>
+                        </li>
+                        <li v-if="signedIn">
+                            <button type="button" class="dropdown-item" @click="$root.logout">
+                                <font-awesome-icon icon="sign-out-alt" fixed-width /> {{ $t("Logout") }}
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+            </div>
         </header>
 
         <main>
@@ -92,24 +73,23 @@
             <router-view v-if="$root.loggedIn" />
             <Login v-if="! $root.loggedIn && $root.allowLoginDialog" />
         </main>
+
+        <LookPicker />
     </div>
 </template>
 
 <script>
 import Login from "../components/Login.vue";
-import { compareVersions } from "compare-versions";
+import LookIcon from "../components/LookIcon.vue";
+import LookPicker from "../components/LookPicker.vue";
 import { ALL_ENDPOINTS } from "../../../common/util-common";
 
 export default {
 
     components: {
         Login,
-    },
-
-    data() {
-        return {
-
-        };
+        LookIcon,
+        LookPicker,
     },
 
     computed: {
@@ -122,27 +102,10 @@ export default {
             return classes;
         },
 
-        // Whether upstream Dockge has a newer release than the version this fork is based on.
-        hasNewVersion() {
-            if (this.$root.info.latestVersion && this.$root.info.baseVersion) {
-                return compareVersions(this.$root.info.latestVersion, this.$root.info.baseVersion) >= 1;
-            } else {
-                return false;
-            }
+        /** With sign-in turned off there is no user to show */
+        signedIn() {
+            return this.$root.info.authEnabled !== false && !!this.$root.username;
         },
-
-    },
-
-    watch: {
-
-    },
-
-    mounted() {
-
-    },
-
-    beforeUnmount() {
-
     },
 
     methods: {
@@ -151,65 +114,96 @@ export default {
                 this.$root.toastRes(res);
             });
         },
+
+        /** Search results are on the list of all stacks */
+        showResults() {
+            if (this.$root.stackSearch && this.$route.path !== "/") {
+                this.$router.push("/");
+            }
+        },
     },
 
 };
 </script>
 
 <style lang="scss" scoped>
-@import "../styles/vars.scss";
+header {
+    position: relative;
+    z-index: 1000;
+    padding: 14px 0;
+    background: var(--card);
+    border-bottom: 2px solid var(--line);
+}
 
-.nav-link {
-    &.status-page {
-        background-color: rgba(255, 255, 255, 0.1);
+.bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--ink) !important;
+    font-size: 24px;
+    font-weight: 800;
+    text-decoration: none;
+
+    // The logo is an embedded document, which would swallow the click
+    object {
+        pointer-events: none;
     }
 }
 
-.bottom-nav {
-    z-index: 1000;
-    position: fixed;
-    bottom: 0;
-    height: calc(60px + env(safe-area-inset-bottom));
-    width: 100%;
-    left: 0;
-    background-color: #fff;
-    box-shadow: 0 15px 47px 0 rgba(0, 0, 0, 0.05), 0 5px 14px 0 rgba(0, 0, 0, 0.05);
-    text-align: center;
-    white-space: nowrap;
-    padding: 0 10px env(safe-area-inset-bottom);
+.search {
+    flex: 1 1 200px;
+    min-width: 0;
+    min-height: 46px;
+    padding: 0 18px;
+    border: 2px solid var(--line);
+    border-radius: 9px;
+    color: var(--ink);
+    background: var(--inset);
+}
 
-    a {
-        text-align: center;
-        width: 25%;
-        display: inline-block;
-        height: 100%;
-        padding: 8px 10px 0;
-        font-size: 13px;
-        color: #c1c1c1;
-        overflow: hidden;
-        text-decoration: none;
+.menu-button {
+    padding: 0;
+    border: 0;
+    border-radius: 9px;
+    background: none;
+}
 
-        &.router-link-exact-active, &.active {
-            color: $primary;
-            font-weight: bold;
-        }
+.dropdown-menu {
+    min-width: 230px;
+    margin-top: 10px !important;
+    padding: 8px;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    color: var(--ink);
+    background: var(--card);
+}
 
-        div {
-            font-size: 20px;
-        }
+.dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    border-radius: 8px;
+    color: var(--ink) !important;
+    font-weight: 700;
+
+    &:hover,
+    &:focus-visible,
+    &:active {
+        background: var(--inset);
     }
 }
 
 main {
-    min-height: calc(100vh - 160px);
-}
-
-.title {
-    font-weight: bold;
-}
-
-.nav {
-    margin-right: 25px;
+    min-height: calc(100vh - 80px);
+    padding-bottom: 48px;
 }
 
 .lost-connection {
@@ -221,93 +215,23 @@ main {
     z-index: 99999;
 }
 
-// Profile Pic Button with Dropdown
-.dropdown-profile-pic {
-    user-select: none;
-
-    .nav-link {
-        cursor: pointer;
-        display: flex;
-        gap: 6px;
-        align-items: center;
-        background-color: rgba(200, 200, 200, 0.2);
-        padding: 0.5rem 0.8rem;
-
-        &:hover {
-            background-color: rgba(255, 255, 255, 0.2);
-        }
+@media (max-width: 760px) {
+    .brand {
+        flex: 1;
     }
 
-    .dropdown-menu {
-        transition: all 0.2s;
-        padding-left: 0;
-        padding-bottom: 0;
-        margin-top: 8px !important;
-        border-radius: 16px;
-        overflow: hidden;
-
-        .dropdown-divider {
-            margin: 0;
-            border-top: 1px solid rgba(0, 0, 0, 0.4);
-            background-color: transparent;
-        }
-
-        .dropdown-item-text {
-            font-size: 14px;
-            padding-bottom: 0.7rem;
-        }
-
-        .dropdown-item {
-            padding: 0.7rem 1rem;
-        }
-
-        .dark & {
-            background-color: $dark-bg;
-            color: $dark-font-color;
-            border-color: $dark-border-color;
-
-            .dropdown-item {
-                color: $dark-font-color;
-
-                &.active {
-                    color: $dark-font-color2;
-                    background-color: $highlight !important;
-                }
-
-                &:hover {
-                    background-color: $dark-bg2;
-                }
-            }
-        }
+    .search {
+        order: 3;
+        flex-basis: 100%;
     }
 
-    .profile-pic {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: white;
-        background-color: $primary;
-        width: 24px;
-        height: 24px;
-        margin-right: 5px;
-        border-radius: 50rem;
-        font-weight: bold;
-        font-size: 10px;
-    }
-}
-
-.dark {
-    header {
-        background-color: $dark-header-bg;
-        border-bottom-color: $dark-header-bg !important;
+    .new-stack {
+        width: 44px;
+        padding: 0;
 
         span {
-            color: #f0f6fc;
+            display: none;
         }
-    }
-
-    .bottom-nav {
-        background-color: $dark-bg;
     }
 }
 </style>

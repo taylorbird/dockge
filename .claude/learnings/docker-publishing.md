@@ -29,13 +29,17 @@
   `docker buildx create --name dockge-builder --driver docker-container --bootstrap`
 - Target is Raspberry Pi 4/5, which are arm64 — build **arm64 only**. No amd64/arm-v7 needed. arm64 builds are native on this host, so they're fast.
 
-## Fast arm64 publish flow (current fork version: 1.5.0-tbird.2)
+## Fast arm64 publish flow (fork version 1.5.0-tbird.7 is prepared but unpublished; latest published is 1.5.0-tbird.6)
 1. Set the version in **both** `package.json` and `package-lock.json` — in each file update the top-level `version` **and** `packages[""].version`.
-2. `npm run build:frontend`  # bakes FRONTEND_VERSION from npm_package_version (see Version-match below)
-3. Build for arm64 with the dedicated builder:
-   `docker buildx build --builder dockge-builder --platform linux/arm64 -t taylorlbird/dockge:latest -t taylorlbird/dockge:1 -t taylorlbird/dockge:<version> --target release -f ./docker/Dockerfile . --load`
-4. `docker push --all-tags taylorlbird/dockge`
-- The `--load`-then-`push` split was a workaround for a hook that blocked `--push`. That hook is now fixed, so `docker buildx build … --push` directly is fine going forward.
+2. Build the frontend. `pnpm` and corepack are NOT installed on this Mac (newer Node dropped bundled corepack), so run vite directly with the version env set so FRONTEND_VERSION matches:
+   `npm_package_version=<version> node_modules/.bin/vite build` (the npm script path also works if run via npm)
+   Lint/typecheck: `node_modules/.bin/eslint --config .eslintrc.cjs`, `node_modules/.bin/tsc --noEmit -p tsconfig.json`.
+   Vite rewrites `frontend/components.d.ts` on every build; revert it (`git checkout -- frontend/components.d.ts`) before committing.
+3. Build and push for arm64 with the dedicated builder (direct `--push` works):
+   `docker buildx build --builder dockge-builder --platform linux/arm64 -t taylorlbird/dockge:latest -t taylorlbird/dockge:1 -t taylorlbird/dockge:<version> --target release -f ./docker/Dockerfile . --push`
+4. Verify the pushed manifest:
+   `docker buildx imagetools inspect taylorlbird/dockge:latest --format '{{json .Manifest.Digest}}'`
+- The earlier `--load`-then-`push` split was a workaround for a hook that blocked `--push`; that hook is fixed.
 
 ## Local `npm ci` / node-pty gotcha
 - Host Node is v23.6.1 but the project targets Node 22; a plain `npm ci` fails compiling `@homebridge/node-pty-prebuilt-multiarch`.
@@ -56,3 +60,7 @@
 - `package.json` has a custom `upstreamVersion` field (currently `1.5.0`).
 - Backend `sendInfo` emits it as `info.baseVersion`; About shows "Based on Dockge <baseVersion>".
 - `Layout.vue` `hasNewVersion` compares the upstream latest release against `baseVersion` — **not** against the fork version. This matters because a `-tbird.N` prerelease always sorts *below* its release (e.g. `1.5.0-tbird.2` < `1.5.0`), so comparing upstream latest against the fork version would falsely show "update available".
+
+## Image contents from 1.5.0-tbird.7
+- `.dockerignore` excludes `.claude` from tbird.7 on. Images up to tbird.6 still contain the `.claude` folder.
+- Once servers run tbird.7, later releases can be installed with the in-app update button. Servers still on older builds need a manual `docker compose pull` and `up -d` first.

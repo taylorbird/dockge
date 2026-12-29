@@ -1,24 +1,35 @@
 # Current Work
 
-**Project**: Dockge (personal fork)
-**Objective**: Maintain a personal fork of Dockge and publish arm64 images to the `taylorlbird/dockge` Docker Hub namespace for Raspberry Pi 4/5 deployment.
+**Project**: Dockge (personal hard fork)
+**Objective**: Run a personal fork of Dockge with its own interface, and publish arm64 images to the `taylorlbird` Docker Hub namespace for Raspberry Pi 4/5 deployment. Stacks must keep running if the app is removed (thin overlay).
 
 ## Constraints
-- Docker Hub namespace is `taylorlbird` (WITH an L); the GitHub fork is `taylorbird` (NO L). Do not confuse them.
-- Do NOT rebrand the app — keep the name "Dockge" everywhere; make only targeted changes.
-- Image builds are arm64-only for now (Pi 4/5 are arm64). `build:docker` still lists all 3 platforms for later.
-- Bump the fork version (`1.5.0-tbird.N`) on each deployable push (immutable tags + a visible confirmation on the About screen).
-- Docker images publish under `taylorlbird`, never `louislam`.
-- Upstream GitHub CI workflows are intentionally removed for now (revisit before relying on any automation).
+Full ledger: .claude/work/constraints.md.
+- Docker Hub namespace is `taylorlbird` (WITH an L); GitHub fork is `taylorbird` (NO L). Do not confuse them.
+- Hard fork: keep the name "Dockge" for now; rename only when the user asks.
+- Thin overlay: deleting the app must leave every stack running from plain files.
+- Sign-in is off by default (`DOCKGE_AUTH`). An unrecognized value counts as on.
+- Public repo: no competing product names in tracked files, commits or issues.
+- Images are arm64-only (Pi 4/5).
+- Bump `1.5.0-tbird.N` in package.json AND package-lock.json on each deployable push.
+- Never publish under `louislam`.
+- Upstream CI workflows are removed for now.
+- Personal project: not tracked in Linear; deploy only to personal accounts (taylorlbird Docker Hub, home Pis). Never work accounts/tooling.
+- Dockge sets `DOCKER_CONFIG=<dataDir>/docker` at startup; don't pass custom env to docker spawns that drops it.
 
 ## Current Focus
-Version 1.5.0-tbird.3 shipped: sidebar Servers panel (shows connected agents with status dots + stack counts; click to filter/navigate), sticky per-server group headers in stack list, new ServerDetail page (route `/server/:endpoint`) with agent URL + online/offline badge + stat tiles + live CPU/memory sparkline charts (5s polling of dockerStats event), and new SparklineChart.vue component. Published arm64 image to Docker Hub (`taylorlbird/dockge:1.5.0-tbird.3`); pushed commit a7bd083 to origin/custom. Awaiting verification on the Raspberry Pi.
+Session 2026-12-28 to 2026-12-29: built 1.5.0-tbird.7. Nothing is committed, pushed or published. HEAD is still e27d1d1 (tbird.6).
+- Self-update from the UI, with health check and rollback.
+- New interface: header, server sidebar with IPs, stack rows, stack page, per-stack looks.
+- Tested on the local demo fleet (extra/dev-fleet) and in the browser. Not tried on a real Pi.
+- Waiting on the user: OK to commit and push, and the last stack page design changes.
 
 ## Last Checkpoint
-2026-08-11 18:52 PDT
+2026-12-29 10:59 PST
 
 ## Next Actions
-1. Verify 1.5.0-tbird.3 on the Raspberry Pi (`docker compose pull && docker compose up -d`; About should show 1.5.0-tbird.3).
-2. Decide on backend metrics history (SQLite sampler + query API) for real server uptime/performance graphs, or defer to next feature.
-3. Optional cleanup pass: statsTimeout module-scope scoping, polling socket-drop resilience, sparkline dot elliptical distortion (cosmetic), deselect navigation UX, unmanaged-stack count accuracy.
-4. Standing: re-add CI targeting `taylorlbird` or stay CI-free; build own base/healthcheck images vs keep `louislam` public base layers.
+1. Get the user's OK, then commit everything and push to origin/custom. Check new text for competing product names first.
+2. Finish any last design changes the user wants (stack page).
+3. Release 1.5.0-tbird.7: publish the arm64 image as latest, 1 and 1.5.0-tbird.7.
+4. Before updating any Pi reachable from outside the home, set `DOCKGE_AUTH=true` in its Dockge compose file. Then update each Pi by hand once (`docker compose pull`, then `up -d`), least important first. After that the in-app update button works.
+5. Carried over: rotate the Docker Hub token pasted into chat (Oct 2026), and remove the stale registry login from the wrong server. No record that either was done.

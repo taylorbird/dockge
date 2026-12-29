@@ -6,6 +6,8 @@ import { isDev, LooseObject, sleep } from "../common/util-common";
 import semver from "semver";
 import { R } from "redbean-node";
 import dayjs, { Dayjs } from "dayjs";
+import { Settings } from "./settings";
+import { getServerAddress } from "./server-address";
 
 /**
  * Dockge Instance Manager
@@ -254,34 +256,24 @@ export class AgentManager {
 
     async emitToEndpoint(endpoint: string, eventName: string, ...args : unknown[]) {
         log.debug("agent-manager", "Emitting event to endpoint: " + endpoint);
-        let client = this.agentSocketList[endpoint];
+        const isReady = () => this.agentSocketList[endpoint]?.connected && this.agentLoggedInList[endpoint];
+
+        // Right after the browser connects, the connection to the agent may still be starting, or not even exist yet
+        while (!isReady() && dayjs().diff(this.firstConnectTime, "second") < 10) {
+            log.debug("agent-manager", endpoint + ": not ready yet, retrying in 1 second...");
+            await sleep(1000);
+        }
+
+        const client = this.agentSocketList[endpoint];
 
         if (!client) {
             log.error("agent-manager", "Socket client not found for endpoint: " + endpoint);
             throw new Error("Socket client not found for endpoint: " + endpoint);
         }
 
-        if (!client.connected || !this.agentLoggedInList[endpoint]) {
-            // Maybe the request is too quick, the socket is not connected yet, check firstConnectTime
-            // If it is within 10 seconds, we should apply retry logic here
-            let diff = dayjs().diff(this.firstConnectTime, "second");
-            log.debug("agent-manager", endpoint + ": diff: " + diff);
-            let ok = false;
-            while (diff < 10) {
-                if (client.connected && this.agentLoggedInList[endpoint]) {
-                    log.debug("agent-manager", `${endpoint}: Connected & Logged in`);
-                    ok = true;
-                    break;
-                }
-                log.debug("agent-manager", endpoint + ": not ready yet, retrying in 1 second...");
-                await sleep(1000);
-                diff = dayjs().diff(this.firstConnectTime, "second");
-            }
-
-            if (!ok) {
-                log.error("agent-manager", `${endpoint}: Socket client not connected`);
-                throw new Error("Socket client not connected for endpoint: " + endpoint);
-            }
+        if (!isReady()) {
+            log.error("agent-manager", `${endpoint}: Socket client not connected`);
+            throw new Error("Socket client not connected for endpoint: " + endpoint);
         }
 
         client.emit("agent", endpoint, eventName, ...args);
@@ -318,5 +310,17 @@ export class AgentManager {
             ok: true,
             agentList: result,
         });
+
+        // A name can take seconds to resolve, so the addresses follow separately.
+        // A container cannot know the address of its host. For this instance, use the one the browser reached it at.
+        const own = await Settings.get("primaryHostname") || this.socket.request.headers.host || "";
+        for (const endpoint of Object.keys(result)) {
+            getServerAddress(endpoint || own).then((address) => {
+                this.socket.emit("serverAddress", {
+                    endpoint,
+                    address,
+                });
+            });
+        }
     }
 }

@@ -1,9 +1,11 @@
 <template>
     <div class="form-container">
         <div class="form">
+            <div class="top">
+                <object width="56" height="56" data="/icon.svg" aria-hidden="true" tabindex="-1" />
+                <h1>Dockge</h1>
+            </div>
             <form @submit.prevent="submit">
-                <h1 class="h3 mb-3 fw-normal" />
-
                 <div v-if="!tokenRequired" class="form-floating">
                     <input id="floatingInput" v-model="username" type="text" class="form-control" placeholder="Username" autocomplete="username" required>
                     <label for="floatingInput">{{ $t("Username") }}</label>
@@ -30,7 +32,7 @@
                         </label>
                     </div>
                 </div>
-                <button class="w-100 btn btn-primary" type="submit" :disabled="processing">
+                <button class="w-100 act go" type="submit" :disabled="processing">
                     {{ $t("Login") }}
                 </button>
 
@@ -106,9 +108,31 @@ export default {
 
 .form {
     width: 100%;
-    max-width: 330px;
-    padding: 15px;
-    margin: auto;
+    max-width: 420px;
+    margin: clamp(20px, 10vh, 110px) auto 0;
+    overflow: hidden;
+    border-radius: 16px;
+    background: var(--card);
     text-align: center;
+
+    form {
+        padding: 26px;
+    }
+}
+
+.top {
+    padding: 30px 20px 22px;
+    color: var(--on-color);
+    background: linear-gradient(135deg, var(--sky) 55%, var(--mint));
+
+    object {
+        padding: 8px;
+        border-radius: 14px;
+        background: var(--on-color);
+    }
+
+    h1 {
+        margin: 6px 0 0;
+    }
 }
 </style>

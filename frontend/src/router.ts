@@ -8,6 +8,7 @@ import Console from "./pages/Console.vue";
 import Compose from "./pages/Compose.vue";
 import ContainerTerminal from "./pages/ContainerTerminal.vue";
 import ServerDetail from "./pages/ServerDetail.vue";
+import AddServer from "./pages/AddServer.vue";
 
 const Settings = () => import("./pages/Settings.vue");
 
@@ -32,34 +33,36 @@ const routes = [
                         name: "DashboardHome",
                         path: "/",
                         component: DashboardHome,
-                        children: [
-                            {
-                                path: "/compose",
-                                component: Compose,
-                            },
-                            {
-                                path: "/compose/:stackName/:endpoint",
-                                component: Compose,
-                            },
-                            {
-                                path: "/compose/:stackName",
-                                component: Compose,
-                            },
-                            {
-                                path: "/server/:endpoint",
-                                component: ServerDetail,
-                            },
-                            {
-                                path: "/terminal/:stackName/:serviceName/:type",
-                                component: ContainerTerminal,
-                                name: "containerTerminal",
-                            },
-                            {
-                                path: "/terminal/:stackName/:serviceName/:type/:endpoint",
-                                component: ContainerTerminal,
-                                name: "containerTerminalEndpoint",
-                            },
-                        ]
+                    },
+                    {
+                        path: "/compose",
+                        component: Compose,
+                    },
+                    {
+                        path: "/compose/:stackName/:endpoint",
+                        component: Compose,
+                    },
+                    {
+                        path: "/compose/:stackName",
+                        component: Compose,
+                    },
+                    {
+                        path: "/server/:endpoint",
+                        component: ServerDetail,
+                    },
+                    {
+                        path: "/terminal/:stackName/:serviceName/:type",
+                        component: ContainerTerminal,
+                        name: "containerTerminal",
+                    },
+                    {
+                        path: "/terminal/:stackName/:serviceName/:type/:endpoint",
+                        component: ContainerTerminal,
+                        name: "containerTerminalEndpoint",
+                    },
+                    {
+                        path: "/servers/add",
+                        component: AddServer,
                     },
                     {
                         path: "/console",

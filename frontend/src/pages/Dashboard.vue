@@ -1,42 +1,43 @@
 <template>
-    <div class="container-fluid">
-        <div class="row">
-            <div v-if="!$root.isMobile" class="col-12 col-md-4 col-xl-3">
-                <div>
-                    <router-link to="/compose" class="btn btn-primary mb-3"><font-awesome-icon icon="plus" /> {{ $t("compose") }}</router-link>
-                </div>
-                <StackList :scrollbar="true" />
-            </div>
-
-            <div ref="container" class="col-12 col-md-8 col-xl-9 mb-3">
-                <!-- Add :key to disable vue router re-use the same component -->
-                <router-view :key="$route.fullPath" :calculatedHeight="height" />
-            </div>
+    <div class="page-width shell">
+        <ServerSidebar />
+        <div class="content">
+            <!-- Add :key to disable vue router re-use the same component -->
+            <router-view :key="$route.fullPath" />
         </div>
     </div>
 </template>
 
 <script>
-
-import StackList from "../components/StackList.vue";
+import ServerSidebar from "../components/ServerSidebar.vue";
 
 export default {
     components: {
-        StackList,
-    },
-    data() {
-        return {
-            height: 0
-        };
-    },
-    mounted() {
-        this.height = this.$refs.container.offsetHeight;
+        ServerSidebar,
     },
 };
 </script>
 
 <style lang="scss" scoped>
-.container-fluid {
-    width: 98%;
+.shell {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(40px, 5vw, 88px);
+}
+
+.content {
+    padding-top: 34px;
+}
+
+@media (max-width: 900px) {
+    .shell {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+
+    .content {
+        padding-top: 22px;
+    }
 }
 </style>

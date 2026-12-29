@@ -20,6 +20,8 @@ import { InteractiveTerminal, Terminal } from "./terminal";
 import childProcessAsync from "promisify-child-process";
 import { Settings } from "./settings";
 import { getStackImageUpdate } from "./image-update-checker";
+import { ContainerInfo, getComposeMeta, getContainers, getStackInfo, setLookInCompose, StackInfo } from "./stack-info";
+import { Look } from "../common/stack-look";
 
 export class Stack {
 
@@ -32,6 +34,7 @@ export class Stack {
     protected server: DockgeServer;
 
     protected combinedTerminal? : Terminal;
+    protected info? : StackInfo;
 
     protected static managedStackList: Map<string, Stack> = new Map();
 
@@ -88,6 +91,7 @@ export class Stack {
             composeFileName: this._composeFileName,
             endpoint,
             imageUpdate: getStackImageUpdate(this.name),
+            info: this.info,
         };
     }
 
@@ -204,6 +208,34 @@ export class Stack {
             fs.lchownSync(dir, uid, gid);
             fs.chownSync(path.join(dir, this._composeFileName), uid, gid);
         }
+
+        // Write the .env too, unless there is nothing to put in it and none exists yet
+        const envPath = path.join(dir, ".env");
+        if (await fileExists(envPath) || this.composeENV.trim() !== "") {
+            fs.writeFileSync(envPath, this.composeENV);
+            if (process.env.PUID && process.env.PGID) {
+                fs.chownSync(envPath, Number(process.env.PUID), Number(process.env.PGID));
+            }
+        }
+    }
+
+    /**
+     * Change the icon and color of this stack or one of its services
+     * @param service Service name, or undefined for the stack itself
+     * @param look New look
+     */
+    setLook(service : string | undefined, look : Look) {
+        if (!this.isManagedByDockge) {
+            throw new ValidationError("Only stacks in the stacks folder can have an icon");
+        }
+        const file = path.join(this.path, this._composeFileName);
+        // Read the file itself: the cached text may be older than an edit made outside Dockge
+        this._composeYAML = setLookInCompose(fs.readFileSync(file, "utf-8"), service, look);
+        fs.writeFileSync(file, this._composeYAML);
+    }
+
+    protected async loadInfo(containers : ContainerInfo[]) {
+        this.info = await getStackInfo(containers, getComposeMeta(path.join(this.path, this._composeFileName)));
     }
 
     async deploy(socket : DockgeSocket) : Promise<number> {
@@ -326,6 +358,15 @@ export class Stack {
 
             stack._status = this.statusConvert(composeStack.Status);
             stack._configFilePath = composeStack.ConfigFiles;
+        }
+
+        try {
+            const containers = await getContainers();
+            for (const stack of stackList.values()) {
+                await stack.loadInfo(containers.get(stack.name) ?? []);
+            }
+        } catch (e) {
+            log.warn("getStackList", "Failed to load container details: " + (e instanceof Error ? e.message : e));
         }
 
         return stackList;

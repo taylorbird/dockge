@@ -81,7 +81,7 @@ export default {
                     title: this.$t("Appearance"),
                 },
                 security: {
-                    title: this.$t("Security"),
+                    title: this.$root.info.authEnabled === false ? this.$t("signIn") : this.$t("yourAccount"),
                 },
                 globalEnv: {
                     title: this.$t("GlobalEnv"),

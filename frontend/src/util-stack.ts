@@ -1,0 +1,37 @@
+import { CREATED_FILE, CREATED_STACK, EXITED, RUNNING } from "../../common/util-common";
+
+/**
+ * State of a stack for display
+ * @param stack Stack from the stack list
+ * @returns A StackState from backend/stack-info.ts, or unknown
+ */
+export function stackState(stack) : string {
+    if (stack?.info) {
+        return stack.info.state;
+    }
+    // Servers with an older Dockge only send the number
+    switch (stack?.status) {
+        case RUNNING:
+            return "running";
+        case EXITED:
+            return "stopped";
+        case CREATED_FILE:
+        case CREATED_STACK:
+            return "inactive";
+        default:
+            return "unknown";
+    }
+}
+
+/**
+ * Whether nothing of a stack is running, without that being a problem
+ * @param stack Stack from the stack list
+ * @returns true if it is off or finished
+ */
+export function isOff(stack) : boolean {
+    return [ "finished", "stopped", "inactive", "unknown" ].includes(stackState(stack));
+}
+
+export function stackURL(stack) : string {
+    return `/compose/${stack.name}` + (stack.endpoint ? `/${stack.endpoint}` : "");
+}

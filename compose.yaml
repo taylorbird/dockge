@@ -21,3 +21,6 @@ services:
     environment:
       # Tell Dockge where is your stacks directory
       - DOCKGE_STACKS_DIR=/opt/stacks
+      # Sign-in is off by default, so anyone who can reach this port can control Docker on this machine.
+      # Set to true to require a username and password.
+      - DOCKGE_AUTH=false

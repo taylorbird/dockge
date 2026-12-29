@@ -1,0 +1,68 @@
+# A fake fleet for local development. Each "Pi" is a container with its own nested Docker daemon,
+# so Dockge only ever sees the demo stacks inside it, never this machine's containers.
+# Use it through fleet.sh.
+name: dockge-dev-fleet
+
+x-pi: &pi
+  image: docker:29-dind
+  privileged: true
+  environment:
+    DOCKER_TLS_CERTDIR: ""
+  healthcheck:
+    test: docker info
+    interval: 2s
+    retries: 30
+
+# Serves the locally built Dockge image. It shares the Pi's network, so the nested Docker and Dockge
+# both reach it as localhost:5000, which Docker allows without TLS.
+x-registry: &registry
+  image: registry:2
+  volumes:
+    - registry:/var/lib/registry
+
+services:
+  pi-main:
+    <<: *pi
+    hostname: pi-main
+    ports:
+      - 127.0.0.1:5001:5001
+      - 127.0.0.1:5055:5000
+    volumes:
+      - main-docker:/var/lib/docker
+      - main-opt:/opt
+  pi-media:
+    <<: *pi
+    hostname: pi-media
+    volumes:
+      - media-docker:/var/lib/docker
+      - media-opt:/opt
+  # An older Docker, which stores images differently
+  pi-garage:
+    <<: *pi
+    image: docker:28-dind
+    hostname: pi-garage
+    # The one server that requires sign-in, to try that screen
+    ports:
+      - 127.0.0.1:5003:5001
+    volumes:
+      - garage-docker:/var/lib/docker
+      - garage-opt:/opt
+
+  registry-main:
+    <<: *registry
+    network_mode: service:pi-main
+  registry-media:
+    <<: *registry
+    network_mode: service:pi-media
+  registry-garage:
+    <<: *registry
+    network_mode: service:pi-garage
+
+volumes:
+  registry:
+  main-docker:
+  main-opt:
+  media-docker:
+  media-opt:
+  garage-docker:
+  garage-opt:

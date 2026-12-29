@@ -1,16 +1,31 @@
 <template>
     <transition name="slide-fade" appear>
         <div>
-            <h1 v-if="isAdd" class="mb-3">{{ $t("compose") }}</h1>
-            <h1 v-else class="mb-3">
-                <Uptime :stack="globalStack" :pill="true" /> {{ stack.name }}
-                <span v-if="$root.agentCount > 1 && endpoint !== ''" class="agent-name">
-                    ({{ endpointDisplay }})
-                </span>
-            </h1>
+            <h1 v-if="isAdd" class="mb-3">{{ $t("newStack") }}</h1>
 
-            <div v-if="stack.isManagedByDockge" class="mb-3">
-                <div class="btn-group me-2" role="group">
+            <!-- Docker Run -->
+            <details v-if="isAdd" class="shadow-box big-padding mb-3">
+                <summary>{{ $t("fromDockerRun") }}</summary>
+                <textarea v-model="dockerRunCommand" class="form-control mono my-3" rows="3" placeholder="docker run ..." :aria-label="$t('Docker Run')"></textarea>
+                <button type="button" class="act" @click="convertDockerRun">{{ $t("Convert to Compose") }}</button>
+            </details>
+
+            <div :class="{ hero: !isAdd, off: !isAdd && heroOff }" :style="{ '--c': heroColor }">
+                <template v-if="!isAdd">
+                    <button type="button" class="hero-icon focusable" :disabled="isEditMode || !stack.isManagedByDockge" :aria-label="$t('lookChange', [ stack.name ])" @click="pickLook(null)">
+                        <LookIcon :name="stack.name || '?'" :look="globalStack?.info?.look" :images="stackImages(globalStack)" :size="100" bare />
+                        <span v-if="!isEditMode && stack.isManagedByDockge" class="pen"><font-awesome-icon icon="pen" /></span>
+                    </button>
+                    <h1>{{ stack.name }}</h1>
+                    <div class="where">
+                        <StackState :stack="globalStack" pill />
+                        <span v-if="$root.agentCount > 1">{{ $t("onServer", [ $root.serverName(endpoint) ]) }}</span>
+                    </div>
+                </template>
+            </div>
+
+            <div v-if="stack.isManagedByDockge" class="stack-actions">
+                <div class="btn-group" role="group">
                     <button v-if="isEditMode" class="btn btn-primary" :disabled="processing" @click="deployStack">
                         <font-awesome-icon icon="rocket" class="me-1" />
                         {{ $t("deployStack") }}
@@ -21,7 +36,7 @@
                         {{ $t("saveStackDraft") }}
                     </button>
 
-                    <button v-if="!isEditMode" class="btn btn-secondary" :disabled="processing" @click="enableEditMode">
+                    <button v-if="!isEditMode" class="btn btn-normal" :disabled="processing" @click="enableEditMode">
                         <font-awesome-icon icon="pen" class="me-1" />
                         {{ $t("editStack") }}
                     </button>
@@ -55,7 +70,7 @@
                 </div>
 
                 <button v-if="isEditMode && !isAdd" class="btn btn-normal" :disabled="processing" @click="discardStack">{{ $t("discardStack") }}</button>
-                <button v-if="!isEditMode" class="btn btn-danger" :disabled="processing" @click="showDeleteDialog = !showDeleteDialog">
+                <button v-if="!isEditMode" class="btn btn-danger delete" :disabled="processing" @click="showDeleteDialog = !showDeleteDialog">
                     <font-awesome-icon icon="trash" class="me-1" />
                     {{ $t("deleteStack") }}
                 </button>
@@ -119,7 +134,7 @@
                                 <label for="name" class="form-label">{{ $t("dockgeAgent") }}</label>
                                 <select v-model="stack.endpoint" class="form-select">
                                     <option v-for="(agent, agentEndpoint) in $root.agentList" :key="agentEndpoint" :value="agentEndpoint" :disabled="$root.agentStatusList[agentEndpoint] != 'online'">
-                                        ({{ $root.agentStatusList[agentEndpoint] }}) {{ (agent.name !== '') ? agent.name : agent.url || $t("Current") }}
+                                        {{ $root.serverName(agentEndpoint) }}{{ $root.agentStatusList[agentEndpoint] === "online" ? "" : " (" + $t("agentOffline") + ")" }}
                                     </option>
                                 </select>
                             </div>
@@ -150,6 +165,8 @@
                             :first="name === Object.keys(jsonConfig.services)[0]"
                             :serviceStatus="serviceStatusList[name]"
                             :dockerStats="dockerStats"
+                            :look="lookOf(name)"
+                            @pick-look="pickLook(name)"
                             @start-service="startService"
                             @stop-service="stopService"
                             @restart-service="restartService"
@@ -187,7 +204,7 @@
                     </div>
                 </div>
                 <div class="col-lg-6">
-                    <h4 class="mb-3">{{ stack.composeFileName }}</h4>
+                    <h4 class="mb-3">{{ stack.composeFileName || "compose.yaml" }}</h4>
 
                     <!-- YAML editor -->
                     <div class="shadow-box mb-3 editor-box" :class="{'edit-mode' : isEditMode}">
@@ -285,6 +302,10 @@ import {
 } from "../../../common/util-common";
 import { BModal } from "bootstrap-vue-next";
 import NetworkInput from "../components/NetworkInput.vue";
+import LookIcon from "../components/LookIcon.vue";
+import StackState from "../components/StackState.vue";
+import { stackColor, stackImages } from "../logos";
+import { isOff } from "../util-stack";
 import dotenv from "dotenv";
 import { ref } from "vue";
 
@@ -306,6 +327,8 @@ let dockerStatsTimeout = null;
 export default {
     components: {
         NetworkInput,
+        LookIcon,
+        StackState,
         FontAwesomeIcon,
         CodeMirror,
         BModal,
@@ -365,11 +388,17 @@ export default {
             stopServiceStatusTimeout: false,
             stopDockerStatsTimeout: false,
             checkingImageUpdate: false,
+            dockerRunCommand: "",
         };
     },
     computed: {
-        endpointDisplay() {
-            return this.$root.endpointDisplayFunction(this.endpoint);
+        heroColor() {
+            // The list may not have arrived yet, but the name is known
+            return stackColor(this.globalStack ?? this.stack);
+        },
+
+        heroOff() {
+            return isOff(this.globalStack);
         },
 
         urls() {
@@ -557,6 +586,29 @@ export default {
 
     },
     methods: {
+        stackImages,
+
+        lookOf(serviceName) {
+            return this.globalStack?.info?.services.find(service => service.name === serviceName)?.look;
+        },
+
+        pickLook(serviceName) {
+            // The choice is written to the compose file, so load it again
+            this.$root.pickStackLook(this.globalStack, serviceName, () => this.loadStack());
+        },
+
+        convertDockerRun() {
+            // composerize does not work after "vite build", so the backend does the conversion
+            this.$root.getSocket().emit("composerize", this.dockerRunCommand, (res) => {
+                if (res.ok) {
+                    this.stack.composeYAML = res.composeTemplate;
+                    this.yamlCodeChange();
+                } else {
+                    this.$root.toastRes(res);
+                }
+            });
+        },
+
         startServiceStatusTimeout() {
             clearTimeout(serviceStatusTimeout);
             serviceStatusTimeout = setTimeout(async () => {
@@ -926,8 +978,86 @@ export default {
     font-size: 14px;
 }
 
-.agent-name {
+.hero {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 30px 20px;
+    border-radius: 16px;
+    color: #fff;
+    background: color-mix(in srgb, var(--c) 36%, #101c38);
+    text-align: center;
+
+    h1 {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+.hero.off {
+    background: color-mix(in srgb, var(--c) 9%, #18233f);
+
+    .hero-icon {
+        filter: saturate(0.25);
+        opacity: 0.6;
+    }
+}
+
+.hero-icon {
+    position: relative;
+    padding: 0;
+    border: 0;
+    border-radius: 21px;
+    color: inherit;
+    background: none;
+}
+
+.hero-icon .look {
+    color: color-mix(in srgb, var(--c) 34%, #fff);
+    background: rgb(255 255 255 / 10%);
+}
+
+.pen {
+    position: absolute;
+    right: -6px;
+    bottom: -6px;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    color: var(--on-color);
+    background: #fff;
     font-size: 13px;
-    color: $dark-font-color3;
+}
+
+.where {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-weight: 700;
+}
+
+.stack-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--card);
+
+    // Away from the others, so it is not hit by accident
+    .delete {
+        margin-left: auto;
+    }
+}
+
+summary {
+    font-weight: 700;
+    cursor: pointer;
 }
 </style>

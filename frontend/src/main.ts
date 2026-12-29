@@ -22,6 +22,8 @@ import "./styles/main.scss";
 import socket from "./mixins/socket";
 import lang from "./mixins/lang";
 import theme from "./mixins/theme";
+import selfUpdate from "./mixins/self-update";
+import lookPicker from "./mixins/look-picker";
 
 // Set Title
 document.title = document.title + " - " + location.host;
@@ -29,7 +31,8 @@ document.title = document.title + " - " + location.host;
 const app = createApp(rootApp());
 
 app.use(Toast, {
-    position: POSITION.BOTTOM_RIGHT,
+    // The right side has the buttons of the stack rows
+    position: POSITION.BOTTOM_LEFT,
     showCloseButtonOnHover: true,
 });
 app.use(router);
@@ -48,6 +51,8 @@ function rootApp() {
             socket,
             lang,
             theme,
+            selfUpdate,
+            lookPicker,
         ],
         data() {
             return {
