@@ -17,7 +17,7 @@ Entries carry date + rationale; one-liners live in current.md.
 - **No competing product names in tracked files, commit messages or issues.** (2026-12-28) Rationale: the repo is public. Describe a borrowed idea in the project's own words. Naming a tool the project depends on or integrates with is fine.
 
 ## Scope & Target
-- **Images are arm64-only.** (2026-07-08) Rationale: deployment targets are Raspberry Pi 4/5 (arm64); native builds on the Apple Silicon host are fast. `build:docker` still lists all 3 platforms for later.
+- **Images are built for arm64 and amd64.** (2026-07-08, amended 2026-12-29) Rationale: most servers are Raspberry Pi 4/5 (arm64), but at least one is an Intel/AMD machine: an arm64-only tbird.8 failed there with "no matching manifest for linux/amd64". Publish with `--platform linux/arm64,linux/amd64`; the amd64 half builds under emulation on the Apple Silicon host and takes a few minutes. `build:docker` still lists all 3 platforms for later.
 - **Personal project: not tracked in Linear; deploy only to personal accounts and infrastructure (taylorlbird Docker Hub, home Pis). Never use work accounts or work tooling.** (2026-10-21, user instruction) Rationale: the repo is a personal fork; work accounts must not receive it. Linear project: none.
 
 ## CI

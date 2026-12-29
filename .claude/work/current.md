@@ -10,7 +10,7 @@ Full ledger: .claude/work/constraints.md.
 - Thin overlay: deleting the app must leave every stack running from plain files.
 - Sign-in is off by default (`DOCKGE_AUTH`). An unrecognized value counts as on.
 - Public repo: no competing product names in tracked files, commits or issues.
-- Images are arm64-only (Pi 4/5).
+- Images are built for arm64 (Pi 4/5) and amd64: at least one server is an Intel/AMD machine.
 - Bump `1.5.0-tbird.N` in package.json AND package-lock.json on each deployable push.
 - Never publish under `louislam`.
 - Upstream CI workflows are removed for now.
@@ -19,6 +19,7 @@ Full ledger: .claude/work/constraints.md.
 
 ## Current Focus
 Session 2026-12-29: released 1.5.0-tbird.7 (self-update, optional sign-in, new interface), then 1.5.0-tbird.8 (flat interface: contrasting header and sidebar, thin outlines, status filter chips, a separate control panel on each stack row).
+- Then 1.5.0-tbird.9: optional display names for stacks, stored as `title` under `x-dockge` in the compose file. From tbird.8 on, images are published for arm64 and amd64.
 - The user updated at least one real server to tbird.7 by hand and it works.
 - tbird.8 is the first release that real servers can take with the in-app update button.
 - Design directions and the approved mockup are in a private design canvas, not in the repo.

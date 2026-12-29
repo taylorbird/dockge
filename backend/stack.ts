@@ -20,7 +20,7 @@ import { InteractiveTerminal, Terminal } from "./terminal";
 import childProcessAsync from "promisify-child-process";
 import { Settings } from "./settings";
 import { getStackImageUpdate } from "./image-update-checker";
-import { ContainerInfo, getComposeMeta, getContainers, getStackInfo, setLookInCompose, StackInfo } from "./stack-info";
+import { ContainerInfo, getComposeMeta, getContainers, getStackInfo, setLookInCompose, setTitleInCompose, StackInfo } from "./stack-info";
 import { Look } from "../common/stack-look";
 
 export class Stack {
@@ -228,9 +228,24 @@ export class Stack {
         if (!this.isManagedByDockge) {
             throw new ValidationError("Only stacks in the stacks folder can have an icon");
         }
+        this.changeComposeFile(text => setLookInCompose(text, service, look));
+    }
+
+    /**
+     * Change the display name of this stack
+     * @param title New title, empty to remove it
+     */
+    setTitle(title : string) {
+        if (!this.isManagedByDockge) {
+            throw new ValidationError("Only stacks in the stacks folder can have a display name");
+        }
+        this.changeComposeFile(text => setTitleInCompose(text, title));
+    }
+
+    protected changeComposeFile(change : (text : string) => string) {
         const file = path.join(this.path, this._composeFileName);
         // Read the file itself: the cached text may be older than an edit made outside Dockge
-        this._composeYAML = setLookInCompose(fs.readFileSync(file, "utf-8"), service, look);
+        this._composeYAML = change(fs.readFileSync(file, "utf-8"));
         fs.writeFileSync(file, this._composeYAML);
     }
 

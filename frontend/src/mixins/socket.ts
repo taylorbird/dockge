@@ -5,6 +5,7 @@ import jwtDecode from "jwt-decode";
 import { Terminal } from "@xterm/xterm";
 import { AgentSocket } from "../../../common/agent-socket";
 import { compareDockgeVersions } from "../../../common/util-common";
+import { compareStacks } from "../util-stack";
 
 let socket : Socket;
 
@@ -196,12 +197,12 @@ export default defineComponent({
         /**
          * All stacks of one server
          * @param endpoint Agent endpoint ("" = this instance)
-         * @returns Stacks sorted by name
+         * @returns Stacks sorted by the name shown
          */
         stacksOn(endpoint : string) {
             return Object.values(this.completeStackList)
                 .filter(stack => (stack.endpoint || "") === endpoint)
-                .sort((a, b) => a.name.localeCompare(b.name));
+                .sort(compareStacks);
         },
 
         endpointDisplayFunction(endpoint : string) {

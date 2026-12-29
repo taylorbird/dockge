@@ -378,6 +378,27 @@ export class DockerSocketHandler extends AgentSocketHandler {
             }
         });
 
+        // Display name of a stack
+        agentSocket.on("setStackTitle", async (stackName : unknown, title : unknown, callback) => {
+            try {
+                checkLogin(socket);
+                if (typeof(stackName) !== "string") {
+                    throw new ValidationError("Stack name must be a string");
+                }
+                if (typeof(title) !== "string") {
+                    throw new ValidationError("Display name must be a string");
+                }
+                const stack = await Stack.getStack(server, stackName);
+                stack.setTitle(title);
+                await server.sendStackList();
+                callbackResult({
+                    ok: true,
+                }, callback);
+            } catch (e) {
+                callbackError(e, callback);
+            }
+        });
+
         // Dockge updating itself
         agentSocket.on("getSelfUpdateInfo", async (callback) => {
             try {

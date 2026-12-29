@@ -12,11 +12,28 @@
 
             <div :class="{ hero: !isAdd, off: !isAdd && heroOff }" :style="{ '--c': heroColor }">
                 <template v-if="!isAdd">
-                    <button type="button" class="hero-icon focusable" :disabled="isEditMode || !stack.isManagedByDockge" :aria-label="$t('lookChange', [ stack.name ])" @click="pickLook(null)">
+                    <button type="button" class="hero-icon focusable" :disabled="isEditMode || !stack.isManagedByDockge" :aria-label="$t('lookChange', [ title ])" @click="pickLook(null)">
                         <LookIcon :name="stack.name || '?'" :look="globalStack?.info?.look" :images="stackImages(globalStack)" :size="100" bare />
                         <span v-if="!isEditMode && stack.isManagedByDockge" class="pen"><font-awesome-icon icon="pen" /></span>
                     </button>
-                    <h1>{{ stack.name }}</h1>
+                    <form v-if="editingTitle" class="title-form" @submit.prevent="saveTitle" @keydown.esc="closeTitleForm">
+                        <label for="stack-title">{{ $t("displayName") }}</label>
+                        <input
+                            id="stack-title" ref="titleInput" v-model="newTitle" type="text" class="form-control" autocomplete="off"
+                            :maxlength="TITLE_MAX_LENGTH" :placeholder="stack.name" :disabled="savingTitle"
+                        >
+                        <button type="submit" class="act go" :disabled="savingTitle">{{ $t("Save") }}</button>
+                        <button type="button" class="act" :disabled="savingTitle" @click="closeTitleForm">{{ $t("cancel") }}</button>
+                    </form>
+                    <div v-else class="names">
+                        <h1>
+                            <button v-if="!isEditMode && stack.isManagedByDockge" ref="titleButton" type="button" class="rename focusable" :title="$t('titleChange')" @click="openTitleForm">
+                                {{ title }}<font-awesome-icon icon="pen" class="hint" />
+                            </button>
+                            <template v-else>{{ title }}</template>
+                        </h1>
+                        <span v-if="title !== stack.name" class="real-name mono">{{ stack.name }}</span>
+                    </div>
                     <div class="where">
                         <StackState :stack="globalStack" pill />
                         <span v-if="$root.agentCount > 1">{{ $t("onServer", [ $root.serverName(endpoint) ]) }}</span>
@@ -305,7 +322,8 @@ import NetworkInput from "../components/NetworkInput.vue";
 import LookIcon from "../components/LookIcon.vue";
 import StackState from "../components/StackState.vue";
 import { stackColor, stackImages } from "../logos";
-import { isOff } from "../util-stack";
+import { isOff, stackTitle } from "../util-stack";
+import { cleanTitle, TITLE_MAX_LENGTH } from "../../../common/stack-title";
 import dotenv from "dotenv";
 import { ref } from "vue";
 
@@ -389,9 +407,17 @@ export default {
             stopDockerStatsTimeout: false,
             checkingImageUpdate: false,
             dockerRunCommand: "",
+            TITLE_MAX_LENGTH,
+            editingTitle: false,
+            newTitle: "",
+            savingTitle: false,
         };
     },
     computed: {
+        title() {
+            return stackTitle(this.globalStack ?? this.stack);
+        },
+
         heroColor() {
             // The list may not have arrived yet, but the name is known
             return stackColor(this.globalStack ?? this.stack);
@@ -595,6 +621,48 @@ export default {
         pickLook(serviceName) {
             // The choice is written to the compose file, so load it again
             this.$root.pickStackLook(this.globalStack, serviceName, () => this.loadStack());
+        },
+
+        async openTitleForm() {
+            this.newTitle = this.globalStack?.info?.title ?? "";
+            this.editingTitle = true;
+            await this.$nextTick();
+            this.$refs.titleInput.focus();
+        },
+
+        async closeTitleForm() {
+            if (this.savingTitle) {
+                return;
+            }
+            this.editingTitle = false;
+            await this.$nextTick();
+            this.$refs.titleButton?.focus();
+        },
+
+        saveTitle() {
+            const title = cleanTitle(this.newTitle);
+            if (title === (this.globalStack?.info?.title ?? "")) {
+                this.closeTitleForm();
+                return;
+            }
+
+            // The other buttons wait too, since the compose file is loaded again afterwards
+            this.savingTitle = true;
+            this.processing = true;
+            this.$root.saveStackTitle({
+                name: this.stack.name,
+                endpoint: this.endpoint,
+            }, title, async (ok) => {
+                this.savingTitle = false;
+                if (ok) {
+                    this.closeTitleForm();
+                    this.loadStack();
+                } else {
+                    this.processing = false;
+                    await this.$nextTick();
+                    this.$refs.titleInput?.focus();
+                }
+            });
         },
 
         convertDockerRun() {
@@ -879,6 +947,7 @@ export default {
         },
 
         enableEditMode() {
+            this.editingTitle = false;
             this.isEditMode = true;
         },
 
@@ -1030,6 +1099,65 @@ export default {
     color: var(--pill-ink);
     background: var(--pill);
     font-size: 13px;
+}
+
+.names {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+}
+
+.rename {
+    min-height: 44px;
+    padding: 2px 16px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    color: inherit;
+    background: none;
+    font: inherit;
+    overflow-wrap: anywhere;
+
+    &:hover {
+        border-color: var(--line);
+    }
+}
+
+.hint {
+    margin-left: 10px;
+    color: var(--soft);
+    font-size: 14px;
+    vertical-align: middle;
+}
+
+.real-name {
+    color: var(--soft);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.title-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+
+    label {
+        flex-basis: 100%;
+        color: var(--soft);
+        font-size: 13px;
+    }
+
+    input {
+        flex: 0 1 340px;
+        min-height: 44px;
+    }
+
+    // The usual line is too faint on the color of the banner
+    .act:not(.go) {
+        border-color: var(--soft);
+    }
 }
 
 .where {

@@ -29,14 +29,14 @@
   `docker buildx create --name dockge-builder --driver docker-container --bootstrap`
 - Target is Raspberry Pi 4/5, which are arm64 — build **arm64 only**. No amd64/arm-v7 needed. arm64 builds are native on this host, so they're fast.
 
-## Fast arm64 publish flow (latest published is 1.5.0-tbird.8)
+## Fast arm64 publish flow (latest published is 1.5.0-tbird.9)
 1. Set the version in **both** `package.json` and `package-lock.json` — in each file update the top-level `version` **and** `packages[""].version`.
 2. Build the frontend. `pnpm` and corepack are NOT installed on this Mac (newer Node dropped bundled corepack), so run vite directly with the version env set so FRONTEND_VERSION matches:
    `npm_package_version=<version> node_modules/.bin/vite build` (the npm script path also works if run via npm)
    Lint/typecheck: `node_modules/.bin/eslint --config .eslintrc.cjs`, `node_modules/.bin/tsc --noEmit -p tsconfig.json`.
    Vite rewrites `frontend/components.d.ts` on every build; revert it (`git checkout -- frontend/components.d.ts`) before committing.
 3. Build and push for arm64 with the dedicated builder (direct `--push` works):
-   `docker buildx build --builder dockge-builder --platform linux/arm64 -t taylorlbird/dockge:latest -t taylorlbird/dockge:1 -t taylorlbird/dockge:<version> --target release -f ./docker/Dockerfile . --push`
+   `docker buildx build --builder dockge-builder --platform linux/arm64,linux/amd64 -t taylorlbird/dockge:latest -t taylorlbird/dockge:1 -t taylorlbird/dockge:<version> --target release -f ./docker/Dockerfile . --push`
 4. Verify the pushed manifest:
    `docker buildx imagetools inspect taylorlbird/dockge:latest --format '{{json .Manifest.Digest}}'`
 - The earlier `--load`-then-`push` split was a workaround for a hook that blocked `--push`; that hook is fixed.

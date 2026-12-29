@@ -2,11 +2,12 @@ import fs from "fs";
 import yaml from "yaml";
 import childProcessAsync from "promisify-child-process";
 import { cleanLook, Look } from "../common/stack-look";
+import { cleanTitle } from "../common/stack-title";
 import { ValidationError } from "./util-server";
 
 /**
- * What a stack row shows beyond its name: containers, how long they have been running, ports, last deploy, and icons.
- * Icons live in the compose file under "x-dockge", which Docker Compose ignores, so they travel with the stack.
+ * What a stack row shows beyond its name: containers, how long they have been running, ports, last deploy, icons and a title.
+ * Icons and the title live in the compose file under "x-dockge", which Docker Compose ignores, so they travel with the stack.
  */
 
 /** Exit codes of a container that was asked to stop: SIGINT, SIGKILL, SIGTERM */
@@ -43,6 +44,7 @@ interface ServiceMeta extends Look {
 
 export interface ComposeMeta {
     look : Look;
+    title? : string;
     services : Record<string, ServiceMeta>;
     url? : string;
 }
@@ -51,6 +53,8 @@ export interface StackInfo {
     state : StackState;
     since : string;
     deployedAt? : string;
+    /** Display name, if the user gave it one */
+    title? : string;
     look : Look;
     services : { name : string, state : string, look : Look, image? : string }[];
     ports : number[];
@@ -128,7 +132,7 @@ export async function getContainers() : Promise<Map<string, ContainerInfo[]>> {
 const metaCache = new Map<string, { mtimeMs : number, meta : ComposeMeta }>();
 
 /**
- * Icons, service names and restart policies from a compose file. Read again only when the file changed.
+ * Icons, title, service names and restart policies from a compose file. Read again only when the file changed.
  * @param file Path of the compose file
  * @returns Meta, empty if the file cannot be read
  */
@@ -148,6 +152,10 @@ export function getComposeMeta(file : string) : ComposeMeta {
         const config = yaml.parse(fs.readFileSync(file, "utf-8")) ?? {};
         const own = config["x-dockge"] ?? {};
         meta.look = cleanLook(own);
+        if (typeof own.title === "string") {
+            // Written as "$$", see setTitleInCompose()
+            meta.title = cleanTitle(own.title.replaceAll("$$", "$")) || undefined;
+        }
         if (Array.isArray(own.urls) && typeof own.urls[0] === "string" && /^https?:\/\//.test(own.urls[0])) {
             meta.url = own.urls[0];
         }
@@ -284,6 +292,7 @@ export async function getStackInfo(containers : ContainerInfo[], meta : ComposeM
         state,
         since: container?.since ?? "",
         deployedAt: created[created.length - 1],
+        title: meta.title,
         look: meta.look,
         services: names.map(name => ({
             name,
@@ -297,21 +306,24 @@ export async function getStackInfo(containers : ContainerInfo[], meta : ComposeM
     };
 }
 
+function deleteIfEmpty(doc : yaml.Document, path : string[]) {
+    const node = doc.getIn(path);
+    if (yaml.isMap(node) && node.items.length === 0) {
+        doc.deleteIn(path);
+    }
+}
+
 /**
- * Set the icon and color of a stack or one of its services in a compose file.
- * Only the "x-dockge" block is rewritten, so the rest of the file keeps its exact formatting and comments.
+ * Change the "x-dockge" block of a compose file.
+ * Only that block is rewritten, so the rest of the file keeps its exact formatting and comments.
  * @param text Current compose file
- * @param service Service name, or undefined for the stack itself
- * @param look New look
+ * @param change Changes a document that holds only the block. Gets the whole compose file too, to check against.
  * @returns New compose file
  */
-export function setLookInCompose(text : string, service : string | undefined, look : Look) : string {
+function changeOwnBlock(text : string, change : (block : yaml.Document, doc : yaml.Document) => void) : string {
     const doc = yaml.parseDocument(text);
     if (doc.errors.length > 0 || !yaml.isMap(doc.contents) || doc.contents.flow) {
-        throw new ValidationError("The compose file cannot be read. Fix it first, then choose an icon.");
-    }
-    if (service !== undefined && !doc.hasIn([ "services", service ])) {
-        throw new ValidationError("Service not found");
+        throw new ValidationError("The compose file cannot be read. Fix it first, then try again.");
     }
 
     // Take the existing block out of the text
@@ -330,28 +342,11 @@ export function setLookInCompose(text : string, service : string | undefined, lo
     }
     (block.getIn([ "x-dockge" ]) as yaml.YAMLMap).flow = false;
 
-    const at = service === undefined ? [ "x-dockge" ] : [ "x-dockge", "services", service ];
-    if (service !== undefined && !yaml.isMap(block.getIn([ "x-dockge", "services" ]))) {
-        block.setIn([ "x-dockge", "services" ], block.createNode({}));
-    }
-    if (service !== undefined && !yaml.isMap(block.getIn(at))) {
-        block.setIn(at, block.createNode({}));
-    }
-    for (const key of [ "icon", "logo", "color" ] as const) {
-        if (look[key]) {
-            block.setIn([ ...at, key ], look[key]);
-        } else {
-            block.deleteIn([ ...at, key ]);
-        }
-    }
+    change(block, doc);
 
     // Leave nothing empty behind
-    for (const path of [ at, [ "x-dockge", "services" ], [ "x-dockge" ]]) {
-        const node = block.getIn(path);
-        if (yaml.isMap(node) && node.items.length === 0) {
-            block.deleteIn(path);
-        }
-    }
+    deleteIfEmpty(block, [ "x-dockge", "services" ]);
+    deleteIfEmpty(block, [ "x-dockge" ]);
 
     const newBlock = block.has("x-dockge") ? block.toString({ lineWidth: 0 }) : "";
     let before = text.slice(0, start);
@@ -367,7 +362,56 @@ export function setLookInCompose(text : string, service : string | undefined, lo
         return JSON.stringify(config);
     };
     if (rest(result) !== rest(text)) {
-        throw new Error("Changing the icon would have altered the compose file, so nothing was saved.");
+        throw new Error("This change would have altered the rest of the compose file, so nothing was saved.");
     }
     return result;
+}
+
+/**
+ * Set the icon and color of a stack or one of its services in a compose file
+ * @param text Current compose file
+ * @param service Service name, or undefined for the stack itself
+ * @param look New look
+ * @returns New compose file
+ */
+export function setLookInCompose(text : string, service : string | undefined, look : Look) : string {
+    return changeOwnBlock(text, (block, doc) => {
+        if (service !== undefined && !doc.hasIn([ "services", service ])) {
+            throw new ValidationError("Service not found");
+        }
+
+        const at = service === undefined ? [ "x-dockge" ] : [ "x-dockge", "services", service ];
+        if (service !== undefined && !yaml.isMap(block.getIn([ "x-dockge", "services" ]))) {
+            block.setIn([ "x-dockge", "services" ], block.createNode({}));
+        }
+        if (service !== undefined && !yaml.isMap(block.getIn(at))) {
+            block.setIn(at, block.createNode({}));
+        }
+        for (const key of [ "icon", "logo", "color" ] as const) {
+            if (look[key]) {
+                block.setIn([ ...at, key ], look[key]);
+            } else {
+                block.deleteIn([ ...at, key ]);
+            }
+        }
+        deleteIfEmpty(block, at);
+    });
+}
+
+/**
+ * Set the title of a stack in a compose file
+ * @param text Current compose file
+ * @param title New title, empty to remove it
+ * @returns New compose file
+ */
+export function setTitleInCompose(text : string, title : string) : string {
+    const clean = cleanTitle(title);
+    return changeOwnBlock(text, (block) => {
+        if (clean) {
+            // Docker Compose looks for variables in this block too, and refuses the whole file over a stray "$"
+            block.setIn([ "x-dockge", "title" ], clean.replaceAll("$", "$$$$"));
+        } else {
+            block.deleteIn([ "x-dockge", "title" ]);
+        }
+    });
 }

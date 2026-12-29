@@ -1,13 +1,14 @@
 <template>
     <article class="stack-row" :class="{ off }">
         <div class="info">
-            <button type="button" class="tile focusable" :disabled="!stack.isManagedByDockge" :aria-label="$t('lookChange', [ stack.name ])" @click="$root.pickStackLook(stack, null)">
+            <button type="button" class="tile focusable" :disabled="!stack.isManagedByDockge" :aria-label="$t('lookChange', [ title ])" @click="$root.pickStackLook(stack, null)">
                 <LookIcon :name="stack.name" :look="stack.info?.look" :images="images" :color="off ? '' : color" :size="46" />
             </button>
 
             <router-link :to="url" class="main focusable">
                 <span class="title">
-                    <h3>{{ stack.name }}</h3>
+                    <h3>{{ title }}</h3>
+                    <span v-if="title !== stack.name" class="real-name mono">{{ stack.name }}</span>
                     <span v-if="updatable" class="update-tag">{{ $t("updateTag") }}</span>
                 </span>
                 <span class="line">
@@ -34,10 +35,10 @@
         </div>
 
         <!-- Always the same buttons in the same place; the ones that make no sense right now are disabled -->
-        <div class="controls" role="group" :aria-label="$t('controls', [ stack.name ])">
+        <div class="controls" role="group" :aria-label="$t('controls', [ title ])">
             <button
                 v-for="action in actions" :key="action.event" type="button" class="control focusable" :class="[ action.icon, { working: running === action.event } ]"
-                :disabled="!action.enabled || busy" :title="action.title ?? $t(action.event)" :aria-label="$t(action.event) + ' ' + stack.name" @click="run(action.event)"
+                :disabled="!action.enabled || busy" :title="action.title ?? $t(action.event)" :aria-label="$t(action.event) + ' ' + title" @click="run(action.event)"
             >
                 <font-awesome-icon v-if="running === action.event" icon="spinner" spin />
                 <LineIcon v-else :name="action.icon" />
@@ -52,7 +53,7 @@ import LineIcon from "./LineIcon.vue";
 import LookIcon from "./LookIcon.vue";
 import StackState from "./StackState.vue";
 import { stackColor, stackImages } from "../logos";
-import { isOff, stackState, stackURL } from "../util-stack";
+import { isOff, stackState, stackTitle, stackURL } from "../util-stack";
 
 const MAX_LINKS = 2;
 
@@ -80,6 +81,9 @@ export default {
         };
     },
     computed: {
+        title() {
+            return stackTitle(this.stack);
+        },
         state() {
             return stackState(this.stack);
         },
@@ -254,6 +258,12 @@ export default {
         line-height: 1.35;
         overflow-wrap: anywhere;
     }
+}
+
+.real-name {
+    color: var(--soft);
+    font-size: 12px;
+    overflow-wrap: anywhere;
 }
 
 .update-tag {

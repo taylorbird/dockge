@@ -53,3 +53,22 @@ export function isOff(stack) : boolean {
 export function stackURL(stack) : string {
     return `/compose/${stack.name}` + (stack.endpoint ? `/${stack.endpoint}` : "");
 }
+
+/**
+ * Name of a stack for display. URLs and requests need the real one, stack.name.
+ * @param stack Stack from the stack list
+ * @returns The title the user gave it, or else its name
+ */
+export function stackTitle(stack) : string {
+    return stack.info?.title || stack.name;
+}
+
+/**
+ * Sort stacks by the name shown, ignoring case
+ * @param a Stack
+ * @param b Stack
+ * @returns Negative if a comes first
+ */
+export function compareStacks(a, b) : number {
+    return stackTitle(a).localeCompare(stackTitle(b), undefined, { sensitivity: "accent" }) || a.name.localeCompare(b.name);
+}

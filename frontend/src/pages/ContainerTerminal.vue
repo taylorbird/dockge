@@ -1,7 +1,7 @@
 <template>
     <transition name="slide-fade" appear>
         <div>
-            <h1 class="mb-3">{{ $t("terminal") }} - {{ serviceName }} ({{ stackName }})</h1>
+            <h1 class="mb-3">{{ $t("terminal") }} - {{ serviceName }} ({{ title }})</h1>
 
             <div class="mb-3">
                 <router-link :to="sh" class="btn btn-normal me-2">{{ $t("Switch to sh") }}</router-link>
@@ -14,6 +14,7 @@
 
 <script>
 import { getContainerExecTerminalName } from "../../../common/util-common";
+import { stackTitle } from "../util-stack";
 
 export default {
     components: {
@@ -26,6 +27,10 @@ export default {
     computed: {
         stackName() {
             return this.$route.params.stackName;
+        },
+        title() {
+            // The list may not have arrived yet, but the name is known
+            return stackTitle(this.$root.completeStackList[this.stackName + "_" + this.endpoint] ?? { name: this.stackName });
         },
         endpoint() {
             return this.$route.params.endpoint || "";

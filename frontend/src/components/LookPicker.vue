@@ -3,7 +3,7 @@
         <div v-if="request" class="picker">
             <div class="preview">
                 <LookIcon :name="request.name" :look="choice" :images="request.images" :color="previewColor" :size="88" />
-                <strong>{{ request.name }}</strong>
+                <strong>{{ request.title ?? request.name }}</strong>
             </div>
 
             <div v-if="request.colors" class="options" role="group" :aria-label="$t('lookColor')">

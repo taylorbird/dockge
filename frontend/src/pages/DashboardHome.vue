@@ -48,7 +48,7 @@
 <script>
 import ServerVersion from "../components/ServerVersion.vue";
 import StackRow from "../components/StackRow.vue";
-import { inStateGroup, stackState, STATE_GROUPS } from "../util-stack";
+import { compareStacks, inStateGroup, stackState, stackTitle, STATE_GROUPS } from "../util-stack";
 
 const STATES = [ "failed", "unhealthy", "partial", "starting", "running", "finished", "stopped", "inactive", "unknown" ];
 
@@ -122,7 +122,7 @@ export default {
                 return stacks.length === 0 ? [] : [{
                     id: "all",
                     title: "",
-                    stacks: stacks.sort((a, b) => a.name.localeCompare(b.name)),
+                    stacks: stacks.sort(compareStacks),
                 }];
             }
             return STATES.map(state => ({
@@ -142,6 +142,7 @@ export default {
             const search = this.$root.stackSearch.trim().toLowerCase();
             return search === ""
                 || stack.name.toLowerCase().includes(search)
+                || stackTitle(stack).toLowerCase().includes(search)
                 || this.$root.serverName(stack.endpoint || "").toLowerCase().includes(search)
                 || (stack.info?.services ?? []).some(service => service.name.toLowerCase().includes(search));
         },

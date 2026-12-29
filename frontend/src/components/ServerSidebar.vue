@@ -34,7 +34,7 @@
                         :class="{ current: $route.params.stackName === stack.name, off: isOff(stack) }"
                     >
                         <span class="status-dot" role="img" :class="'tone-' + stackState(stack)" :aria-label="$t('state_' + stackState(stack))" :title="$t('state_' + stackState(stack))"></span>
-                        <span>{{ stack.name }}</span>
+                        <span :title="stack.name">{{ stackTitle(stack) }}</span>
                     </router-link>
                 </div>
             </div>
@@ -50,7 +50,7 @@
 
 <script>
 import LineIcon from "./LineIcon.vue";
-import { isOff, stackState, stackURL } from "../util-stack";
+import { isOff, stackState, stackTitle, stackURL } from "../util-stack";
 
 /** Servers opened or closed by hand, remembered in this browser */
 const STORAGE_KEY = "sidebarOpen";
@@ -143,6 +143,7 @@ export default {
         },
 
         stackState,
+        stackTitle,
         stackURL,
         online(key) {
             return this.$root.agentStatusList[key] === "online";
