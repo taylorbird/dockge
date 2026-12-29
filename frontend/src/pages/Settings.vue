@@ -208,46 +208,27 @@ footer {
     }
 
     .menu-item:hover {
-        background: $highlight-white;
-
-        .dark & {
-            background: $dark-header-bg;
-        }
+        background: var(--side-active);
     }
 
     .active .menu-item {
-        background: $highlight-white;
-        border-left: 4px solid $primary;
-        border-top-left-radius: 0;
-        border-bottom-left-radius: 0;
-
-        .dark & {
-            background: $dark-header-bg;
-        }
+        background: var(--side-active);
+        box-shadow: inset 0 0 0 1px var(--side-line);
     }
 }
 
 .settings-content {
     .settings-content-header {
         width: calc(100% + 20px);
-        border-bottom: 1px solid #dee2e6;
+        border-bottom: 1px solid var(--line);
         border-radius: 0 10px 0 0;
         margin-top: -20px;
         margin-right: -20px;
         padding: 12.5px 1em;
         font-size: 26px;
 
-        .dark & {
-            background: $dark-header-bg;
-            border-bottom: 0;
-        }
-
         .mobile & {
             padding: 15px 0 0 0;
-
-            .dark & {
-                background-color: transparent;
-            }
         }
     }
 }

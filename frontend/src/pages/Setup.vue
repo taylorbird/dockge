@@ -132,7 +132,8 @@ export default {
     max-width: 420px;
     padding: 30px 26px;
     margin: auto;
-    border-radius: 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
     background: var(--card);
     text-align: center;
 }

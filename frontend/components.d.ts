@@ -20,6 +20,7 @@ declare module 'vue' {
     General: typeof import('./src/components/settings/General.vue')['default']
     GlobalEnv: typeof import('./src/components/settings/GlobalEnv.vue')['default']
     HiddenInput: typeof import('./src/components/HiddenInput.vue')['default']
+    LineIcon: typeof import('./src/components/LineIcon.vue')['default']
     Login: typeof import('./src/components/Login.vue')['default']
     LookIcon: typeof import('./src/components/LookIcon.vue')['default']
     LookPicker: typeof import('./src/components/LookPicker.vue')['default']

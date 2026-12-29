@@ -984,9 +984,9 @@ export default {
     gap: 12px;
     margin-bottom: 12px;
     padding: 30px 20px;
-    border-radius: 16px;
-    color: #fff;
-    background: color-mix(in srgb, var(--c) 36%, #101c38);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--c) var(--tint), var(--card));
     text-align: center;
 
     h1 {
@@ -996,11 +996,11 @@ export default {
 }
 
 .hero.off {
-    background: color-mix(in srgb, var(--c) 9%, #18233f);
+    background: var(--off-tile);
 
-    .hero-icon {
-        filter: saturate(0.25);
-        opacity: 0.6;
+    .hero-icon .look {
+        color: var(--soft);
+        background: var(--card);
     }
 }
 
@@ -1008,14 +1008,14 @@ export default {
     position: relative;
     padding: 0;
     border: 0;
-    border-radius: 21px;
+    border-radius: 26px;
     color: inherit;
     background: none;
 }
 
 .hero-icon .look {
-    color: color-mix(in srgb, var(--c) 34%, #fff);
-    background: rgb(255 255 255 / 10%);
+    color: color-mix(in srgb, var(--c) var(--tint-ink), var(--ink));
+    background: color-mix(in srgb, var(--c) var(--tint), transparent);
 }
 
 .pen {
@@ -1027,8 +1027,8 @@ export default {
     width: 30px;
     height: 30px;
     border-radius: 50%;
-    color: var(--on-color);
-    background: #fff;
+    color: var(--pill-ink);
+    background: var(--pill);
     font-size: 13px;
 }
 
@@ -1038,7 +1038,7 @@ export default {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    font-weight: 700;
+    color: var(--soft);
 }
 
 .stack-actions {
@@ -1047,6 +1047,7 @@ export default {
     gap: 10px;
     margin-bottom: 18px;
     padding: 12px;
+    border: 1px solid var(--line);
     border-radius: 14px;
     background: var(--card);
 
@@ -1057,7 +1058,7 @@ export default {
 }
 
 summary {
-    font-weight: 700;
+    font-weight: 500;
     cursor: pointer;
 }
 </style>

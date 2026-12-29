@@ -29,7 +29,7 @@
   `docker buildx create --name dockge-builder --driver docker-container --bootstrap`
 - Target is Raspberry Pi 4/5, which are arm64 — build **arm64 only**. No amd64/arm-v7 needed. arm64 builds are native on this host, so they're fast.
 
-## Fast arm64 publish flow (fork version 1.5.0-tbird.7 is prepared but unpublished; latest published is 1.5.0-tbird.6)
+## Fast arm64 publish flow (latest published is 1.5.0-tbird.8)
 1. Set the version in **both** `package.json` and `package-lock.json` — in each file update the top-level `version` **and** `packages[""].version`.
 2. Build the frontend. `pnpm` and corepack are NOT installed on this Mac (newer Node dropped bundled corepack), so run vite directly with the version env set so FRONTEND_VERSION matches:
    `npm_package_version=<version> node_modules/.bin/vite build` (the npm script path also works if run via npm)

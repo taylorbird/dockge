@@ -111,7 +111,8 @@ export default {
     max-width: 420px;
     margin: clamp(20px, 10vh, 110px) auto 0;
     overflow: hidden;
-    border-radius: 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
     background: var(--card);
     text-align: center;
 
@@ -122,14 +123,8 @@ export default {
 
 .top {
     padding: 30px 20px 22px;
-    color: var(--on-color);
-    background: linear-gradient(135deg, var(--sky) 55%, var(--mint));
-
-    object {
-        padding: 8px;
-        border-radius: 14px;
-        background: var(--on-color);
-    }
+    border-bottom: 1px solid var(--hairline);
+    background: var(--side);
 
     h1 {
         margin: 6px 0 0;

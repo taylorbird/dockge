@@ -23,13 +23,31 @@ export function stackState(stack) : string {
     }
 }
 
+/** States that share a color and a filter. Each group is named after one of its states. */
+export const STATE_GROUPS : Record<string, string[]> = {
+    running: [ "running" ],
+    partial: [ "partial", "unhealthy", "starting" ],
+    failed: [ "failed" ],
+    stopped: [ "finished", "stopped", "inactive", "unknown" ],
+};
+
+/**
+ * Whether a stack is in one of the groups of states
+ * @param stack Stack from the stack list
+ * @param group Key of STATE_GROUPS
+ * @returns true if it is
+ */
+export function inStateGroup(stack, group : string) : boolean {
+    return STATE_GROUPS[group].includes(stackState(stack));
+}
+
 /**
  * Whether nothing of a stack is running, without that being a problem
  * @param stack Stack from the stack list
  * @returns true if it is off or finished
  */
 export function isOff(stack) : boolean {
-    return [ "finished", "stopped", "inactive", "unknown" ].includes(stackState(stack));
+    return inStateGroup(stack, "stopped");
 }
 
 export function stackURL(stack) : string {

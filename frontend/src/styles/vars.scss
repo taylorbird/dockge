@@ -8,20 +8,17 @@ $border-radius: 9px;
 $highlight: #9dd1ff;
 $highlight-white: #e7faec;
 
-$dark-font-color: #dfe8fa;
+$dark-font-color: #eef3fb;
 $dark-font-color2: #020b05;
 // Muted text; follows the theme
 $dark-font-color3: var(--soft);
-$dark-bg: #14203b;
-$dark-bg2: #0d1730;
-$dark-border-color: #2c3d63;
-$dark-header-bg: #1b2a4a;
+$dark-bg: #101a2d;
+$dark-bg2: #0b1220;
+$dark-border-color: #2c3a59;
+$dark-header-bg: #172338;
 
 $easing-in: cubic-bezier(0.54, 0.78, 0.55, 0.97);
 $easing-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
 $easing-in-out: cubic-bezier(0.79, 0.14, 0.15, 0.86);
 
 $dropdown-border-radius: 0.5rem;
-
-$primary-gradient: linear-gradient(135deg, #74c2ff 0%, #74c2ff 75%, #86e6a9);
-$primary-gradient-active: linear-gradient(135deg, #74c2ff 0%, #74c2ff 50%, #86e6a9);

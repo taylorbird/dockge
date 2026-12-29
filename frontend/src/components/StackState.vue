@@ -1,9 +1,9 @@
 <template>
-    <strong class="state" :class="[ 'tone-' + state, { pill, off } ]">{{ $t("state_" + state) }}</strong>
+    <strong class="state" :class="[ 'tone-' + state, { pill } ]">{{ $t("state_" + state) }}</strong>
 </template>
 
 <script>
-import { isOff, stackState } from "../util-stack";
+import { stackState } from "../util-stack";
 
 export default {
     props: {
@@ -11,7 +11,7 @@ export default {
             type: Object,
             default: null,
         },
-        /** Colored badge instead of colored text */
+        /** Outlined badge instead of plain text */
         pill: {
             type: Boolean,
             default: false,
@@ -21,9 +21,6 @@ export default {
         state() {
             return stackState(this.stack);
         },
-        off() {
-            return isOff(this.stack);
-        },
     },
 };
 </script>
@@ -31,19 +28,14 @@ export default {
 <style lang="scss" scoped>
 .state {
     color: var(--tone-text);
+    font-weight: 400;
 }
 
 .pill {
     padding: 3px 12px;
-    border: 2px solid var(--tone);
-    border-radius: 7px;
-    color: var(--tone-ink);
-    background: var(--tone);
-
-    &.off {
-        border-style: dotted;
-        color: #cdd6e8;
-        background: none;
-    }
+    border: 1px solid var(--tone);
+    border-radius: 14px;
+    background: var(--card);
+    font-weight: 500;
 }
 </style>

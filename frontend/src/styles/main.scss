@@ -8,19 +8,20 @@
 }
 
 h1 {
-    font-size: clamp(28px, 4vw, 40px);
-    font-weight: 800;
+    font-size: clamp(26px, 4vw, 32px);
+    font-weight: 700;
+    letter-spacing: -0.5px;
 }
 
 h2 {
-    font-size: 22px;
-    font-weight: 800;
+    font-size: 20px;
+    font-weight: 600;
 }
 
 h3,
 h4 {
-    font-size: 20px;
-    font-weight: 800;
+    font-size: 18px;
+    font-weight: 600;
 }
 
 textarea.form-control {
@@ -95,10 +96,8 @@ optgroup {
 
 .modal-content {
     border-radius: 1rem;
-    box-shadow: 0 15px 70px rgba(0, 0, 0, 0.1);
 
     .dark & {
-        box-shadow: 0 15px 70px rgb(0 0 0);
         background-color: $dark-bg;
     }
 }
@@ -120,7 +119,7 @@ optgroup {
 
 .btn {
     padding: 0.55rem 1.1rem;
-    font-weight: 700;
+    font-weight: 500;
 }
 
 .badge {
@@ -134,11 +133,11 @@ optgroup {
 .btn-primary {
     color: $dark-font-color2;
     border-color: transparent;
-    background: $primary-gradient;
+    background: $primary;
 
     &:hover, &:active, &:focus, &.active {
         color: $dark-font-color2;
-        background: $primary-gradient-active;
+        background: $highlight;
         border-color: $highlight;
     }
 
@@ -328,16 +327,16 @@ optgroup {
 
     .nav-pills .nav-link.active, .nav-pills .show > .nav-link {
         color: $dark-font-color2;
-        background: $primary-gradient;
+        background: $primary;
 
         &:hover {
-            background: $primary-gradient-active;
+            background: $highlight;
         }
     }
 
     .bg-primary {
         color: $dark-font-color2;
-        background: $primary-gradient;
+        background: $primary;
     }
 
     .btn-secondary {

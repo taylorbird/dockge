@@ -2,25 +2,28 @@
     <div>
         <div class="tools">
             <h1>{{ $t("allStacks") }}</h1>
+            <span class="count">{{ shownCount }}</span>
 
-            <button v-if="$root.updatableServers.length > 1" type="button" class="act update" :disabled="updating" @click="showUpdateDialog = true">
+            <button v-if="$root.updatableServers.length > 1" type="button" class="act update update-servers" :disabled="updating" @click="showUpdateDialog = true">
                 <font-awesome-icon :icon="updating ? 'rotate' : 'arrow-up'" :spin="updating" />
                 {{ updating ? $t("updatingServers") : $t("updateServers", [ $root.updatableServers.length ]) }}
             </button>
 
             <div class="segments" role="group" :aria-label="$t('groupBy')">
-                <button v-for="option in [ 'server', 'status' ]" :key="option" type="button" class="focusable" :aria-pressed="groupBy === option" @click="groupBy = option">
+                <button v-for="option in [ 'name', 'server', 'status' ]" :key="option" type="button" class="focusable" :aria-pressed="groupBy === option" @click="groupBy = option">
                     {{ $t("groupBy_" + option) }}
                 </button>
             </div>
         </div>
 
-        <ul class="key" :aria-label="$t('statusKey')">
-            <li v-for="state in [ 'running', 'partial', 'failed', 'stopped' ]" :key="state"><span :class="'tone-' + state"></span>{{ $t("key_" + state) }}</li>
-        </ul>
+        <div class="chips" role="group" :aria-label="$t('filterByStatus')">
+            <button v-for="chip in chips" :key="chip.id" type="button" class="focusable" :class="'tone-' + chip.id" :aria-pressed="filter === chip.id" @click="filter = chip.id">
+                <span class="dot"></span>{{ $t("key_" + chip.id) }}<span class="number">{{ chip.count }}</span>
+            </button>
+        </div>
 
         <section v-for="group in groups" :key="group.id">
-            <div class="group-head">
+            <div v-if="groupBy !== 'name'" class="group-head">
                 <template v-if="groupBy === 'server'">
                     <h2><router-link :to="'/server/' + encodeURIComponent(group.id || 'current')">{{ group.title }}</router-link><span v-if="$root.serverAddresses[group.id]" class="address mono">{{ $root.serverAddresses[group.id] }}</span></h2>
                     <ServerVersion :agent-key="group.id" />
@@ -29,12 +32,12 @@
             </div>
 
             <div class="rows">
-                <StackRow v-for="stack in group.stacks" :key="stack.name + '_' + stack.endpoint" :stack="stack" :show-server="groupBy === 'status'" />
+                <StackRow v-for="stack in group.stacks" :key="stack.name + '_' + stack.endpoint" :stack="stack" :show-server="groupBy !== 'server' && $root.agentCount > 1" />
             </div>
-            <p v-if="group.stacks.length === 0" class="soft">{{ $root.agentStatusList[group.id] === "online" ? $t("noStacksOnServer") : $t("serverNotConnected") }}</p>
+            <p v-if="groupBy === 'server' && group.stacks.length === 0" class="soft">{{ $root.agentStatusList[group.id] === "online" ? $t("noStacksOnServer") : $t("serverNotConnected") }}</p>
         </section>
 
-        <p v-if="groups.length === 0" class="empty">{{ $root.stackSearch ? $t("noStacksMatch") : $t("noStacksYet") }}</p>
+        <p v-if="groups.length === 0" class="empty">{{ emptyText }}</p>
 
         <BModal v-model="showUpdateDialog" :title="$t('selfUpdateButton')" :okTitle="$t('selfUpdateButton')" :cancelTitle="$t('cancel')" @ok="$root.updateAllServers()">
             {{ $t("updateServersConfirm") }}
@@ -45,7 +48,7 @@
 <script>
 import ServerVersion from "../components/ServerVersion.vue";
 import StackRow from "../components/StackRow.vue";
-import { stackState } from "../util-stack";
+import { inStateGroup, stackState, STATE_GROUPS } from "../util-stack";
 
 const STATES = [ "failed", "unhealthy", "partial", "starting", "running", "finished", "stopped", "inactive", "unknown" ];
 
@@ -56,7 +59,9 @@ export default {
     },
     data() {
         return {
-            groupBy: localStorage.stackGroupBy === "status" ? "status" : "server",
+            groupBy: [ "server", "status" ].includes(localStorage.stackView) ? localStorage.stackView : "name",
+            /** Key of STATE_GROUPS, or "all" */
+            filter: "all",
             showUpdateDialog: false,
         };
     },
@@ -65,21 +70,61 @@ export default {
             return this.$root.updatingAll || this.$root.updatableServers.some(key => this.$root.selfUpdates[key].inProgress);
         },
 
-        groups() {
-            const servers = Object.keys(this.$root.agentList)
+        /** Stacks that match the search, by server */
+        servers() {
+            return Object.keys(this.$root.agentList)
                 .map(key => ({
                     id: key,
                     title: this.$root.serverName(key),
                     stacks: this.$root.stacksOn(key).filter(this.matches),
                 }))
                 .sort((a, b) => (a.id === "" ? -1 : b.id === "" ? 1 : a.title.localeCompare(b.title)));
+        },
+
+        chips() {
+            const stacks = this.servers.flatMap(server => server.stacks);
+            return [
+                {
+                    id: "all",
+                    count: stacks.length,
+                },
+                ...Object.keys(STATE_GROUPS).map(id => ({
+                    id,
+                    count: stacks.filter(stack => inStateGroup(stack, id)).length,
+                })),
+            ];
+        },
+
+        shownCount() {
+            return this.chips.find(chip => chip.id === this.filter).count;
+        },
+
+        emptyText() {
+            if (this.$root.stackSearch) {
+                return this.$t("noStacksMatch");
+            }
+            return this.filter === "all" ? this.$t("noStacksYet") : this.$t("noStacksWithStatus");
+        },
+
+        groups() {
+            const servers = this.filter === "all" ? this.servers : this.servers.map(server => ({
+                ...server,
+                stacks: server.stacks.filter(stack => inStateGroup(stack, this.filter)),
+            }));
 
             if (this.groupBy === "server") {
-                // Hide servers without a match while searching, but show an empty server otherwise
-                return this.$root.stackSearch ? servers.filter(server => server.stacks.length > 0) : servers;
+                // Hide servers without a match while narrowing down, but show an empty server otherwise
+                return this.$root.stackSearch || this.filter !== "all" ? servers.filter(server => server.stacks.length > 0) : servers;
             }
 
             const stacks = servers.flatMap(server => server.stacks);
+            if (this.groupBy === "name") {
+                return stacks.length === 0 ? [] : [{
+                    id: "all",
+                    title: "",
+                    stacks: stacks.sort((a, b) => a.name.localeCompare(b.name)),
+                }];
+            }
             return STATES.map(state => ({
                 id: state,
                 title: this.$t("state_" + state),
@@ -89,7 +134,7 @@ export default {
     },
     watch: {
         groupBy(groupBy) {
-            localStorage.stackGroupBy = groupBy;
+            localStorage.stackView = groupBy;
         },
     },
     methods: {
@@ -109,41 +154,85 @@ export default {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px 14px;
+    gap: 14px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--rule);
 
     h1 {
-        flex: 1 1 220px;
         margin: 0;
     }
 }
 
-.key {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 20px;
-    margin: 16px 0 0;
-    padding: 0;
-    color: var(--soft);
-    font-size: 14px;
-    font-weight: 600;
-    list-style: none;
+.count {
+    padding: 2px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--label);
+    font-size: 13px;
+}
 
-    li {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
+// Whichever comes first is pushed to the right
+.update-servers,
+.count + .segments {
+    margin-left: auto;
 
-    span {
-        width: 10px;
-        height: 18px;
-        border-radius: 2px;
-        background: var(--strip);
+    @media (max-width: 760px) {
+        margin-left: 0;
     }
 }
 
-section {
-    margin-top: 30px;
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 20px 0;
+
+    button {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        color: var(--label);
+        background: none;
+        font-size: 14px;
+        font-weight: 500;
+
+        &:hover {
+            border-color: var(--soft);
+        }
+
+        &[aria-pressed="true"] {
+            border-color: transparent;
+            color: var(--pill-ink);
+            background: var(--pill);
+        }
+    }
+
+    .tone-all {
+        --tone: var(--sky);
+    }
+
+    .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--tone);
+    }
+
+    .number {
+        color: var(--soft);
+    }
+
+    [aria-pressed="true"] .number {
+        color: color-mix(in srgb, var(--pill-ink) 72%, var(--pill));
+    }
+}
+
+section + section {
+    margin-top: 32px;
 }
 
 .group-head {
@@ -172,17 +261,18 @@ section {
     display: block;
     margin-top: 4px;
     color: var(--soft);
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 400;
 }
 
 .rows {
     display: grid;
-    gap: 18px;
+    gap: 8px;
 }
 
 .empty {
     padding: 60px 0;
+    color: var(--soft);
     text-align: center;
 }
 </style>

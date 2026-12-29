@@ -18,18 +18,16 @@ Full ledger: .claude/work/constraints.md.
 - Dockge sets `DOCKER_CONFIG=<dataDir>/docker` at startup; don't pass custom env to docker spawns that drops it.
 
 ## Current Focus
-Session 2026-12-28 to 2026-12-29: built 1.5.0-tbird.7. Nothing is committed, pushed or published. HEAD is still e27d1d1 (tbird.6).
-- Self-update from the UI, with health check and rollback.
-- New interface: header, server sidebar with IPs, stack rows, stack page, per-stack looks.
-- Tested on the local demo fleet (extra/dev-fleet) and in the browser. Not tried on a real Pi.
-- Waiting on the user: OK to commit and push, and the last stack page design changes.
+Session 2026-12-29: released 1.5.0-tbird.7 (self-update, optional sign-in, new interface), then 1.5.0-tbird.8 (flat interface: contrasting header and sidebar, thin outlines, status filter chips, a separate control panel on each stack row).
+- The user updated at least one real server to tbird.7 by hand and it works.
+- tbird.8 is the first release that real servers can take with the in-app update button.
+- Design directions and the approved mockup are in a private design canvas, not in the repo.
 
 ## Last Checkpoint
-2026-12-29 10:59 PST
+2026-12-29 13:30 PST
 
 ## Next Actions
-1. Get the user's OK, then commit everything and push to origin/custom. Check new text for competing product names first.
-2. Finish any last design changes the user wants (stack page).
-3. Release 1.5.0-tbird.7: publish the arm64 image as latest, 1 and 1.5.0-tbird.7.
-4. Before updating any Pi reachable from outside the home, set `DOCKGE_AUTH=true` in its Dockge compose file. Then update each Pi by hand once (`docker compose pull`, then `up -d`), least important first. After that the in-app update button works.
-5. Carried over: rotate the Docker Hub token pasted into chat (Oct 2026), and remove the stale registry login from the wrong server. No record that either was done.
+1. Update the remaining servers to tbird.7 or later by hand once (`docker compose pull`, then `up -d`); after that use the update button. Set `DOCKGE_AUTH=true` first on any server that should ask for a login.
+2. Add an HTTPS route for the Dockge hostname in the reverse proxy on the main host (today only plain HTTP is routed).
+3. Follow-ups from the flat interface: a failed-stack dot on a collapsed server in the sidebar; port, volume and network inputs in the light theme; the stack and server pages still use the older layout.
+4. Carried over: rotate the Docker Hub token pasted into chat (Oct 2026), and remove the stale registry login from the wrong server. No record that either was done.

@@ -1,7 +1,6 @@
 # Open Questions
 
 ## Open
-- Commit and push now, before the 1.5.0-tbird.7 release? (2026-12-29)
 - Which Pis need `DOCKGE_AUTH=true` set before their update? Any Pi reachable from outside the home. (2026-12-29)
 - Should the browser checks become a permanent test in the repo? Today they are throwaway scripts. (2026-12-29)
 - New name for the hard fork, whenever the user wants one. (2026-12-29)

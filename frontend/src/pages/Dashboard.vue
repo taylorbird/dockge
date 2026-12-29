@@ -1,5 +1,5 @@
 <template>
-    <div class="page-width shell">
+    <div class="shell">
         <ServerSidebar />
         <div class="content">
             <!-- Add :key to disable vue router re-use the same component -->
@@ -21,23 +21,24 @@ export default {
 <style lang="scss" scoped>
 .shell {
     display: grid;
-    grid-template-columns: 250px minmax(0, 1fr);
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
     align-items: start;
-    gap: clamp(40px, 5vw, 88px);
 }
 
 .content {
-    padding-top: 34px;
+    width: 100%;
+    max-width: 1500px;
+    margin-inline: auto;
+    padding: 32px clamp(18px, 3.4vw, 52px) 40px;
 }
 
 @media (max-width: 900px) {
     .shell {
         grid-template-columns: minmax(0, 1fr);
-        gap: 0;
     }
 
     .content {
-        padding-top: 22px;
+        padding: 22px 16px 48px;
     }
 }
 </style>

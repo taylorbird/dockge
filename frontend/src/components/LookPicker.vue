@@ -142,7 +142,7 @@ export default {
         font-size: 18px;
 
         &[aria-pressed="true"] {
-            outline: 3px solid var(--ink);
+            outline: 2px solid var(--ink);
             outline-offset: 2px;
         }
     }

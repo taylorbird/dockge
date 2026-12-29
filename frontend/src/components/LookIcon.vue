@@ -71,13 +71,12 @@ export default {
     flex: none;
     width: var(--size);
     height: var(--size);
-    border-radius: 22%;
+    border-radius: 26%;
     color: var(--ink);
     background: var(--tile);
     font-family: Figtree, sans-serif;
-    font-size: calc(var(--size) * 0.36);
-    font-weight: 800;
-    letter-spacing: -0.03em;
+    font-size: calc(var(--size) * 0.32);
+    font-weight: 600;
     line-height: 1;
 
     svg:not(.svg-inline--fa) {

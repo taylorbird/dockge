@@ -27,9 +27,3 @@ export default {
     },
 };
 </script>
-
-<style lang="scss" scoped>
-a.act.update {
-    color: #3a2600 !important;
-}
-</style>

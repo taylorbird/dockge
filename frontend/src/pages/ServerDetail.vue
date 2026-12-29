@@ -150,7 +150,7 @@ export default {
 
 .rows {
     display: grid;
-    gap: 18px;
+    gap: 8px;
 }
 
 h2 {

@@ -70,9 +70,9 @@ export default defineComponent({
          */
         updateThemeColorMeta() {
             if (this.theme === "dark") {
-                document.querySelector("#theme-color").setAttribute("content", "#14203b");
+                document.querySelector("#theme-color").setAttribute("content", "#131e35");
             } else {
-                document.querySelector("#theme-color").setAttribute("content", "#ffffff");
+                document.querySelector("#theme-color").setAttribute("content", "#e9eff7");
             }
         }
     }

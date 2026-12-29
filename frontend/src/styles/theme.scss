@@ -1,54 +1,132 @@
 /*
- * Colors and shapes shared by the header, sidebar, stack rows and stack page.
+ * Colors and shapes shared by the header, sidebar, stack rows and the other pages.
+ * Everything is flat: areas are told apart by their fill and a thin line, never by a shadow.
  */
 body {
-    --bg: #dcefff;
-    --bg2: #e3f8ee;
+    // Page, header and sidebar
+    --bg: #f4f7fb;
+    --side: #e9eff7;
+    --hairline: #d3ddea;
+    --rule: #d3ddea;
+    --divider: #d3ddea;
+    --side-line: #c8d4e4;
+    --side-active: #dce6f2;
+
+    // Cards and panels
     --card: #fff;
-    --inset: #eef6fd;
+    --card-hover: #fafcfe;
+    --inset: #f4f7fb;
+    --line: #c8d4e4;
+    --off-line: #dde5f0;
+    --controls: #f0f4fa;
+    --off-controls: #f0f4fa;
+
+    // Text
     --ink: #10203d;
+    --label: #33456a;
     --soft: #4a5d7c;
-    --line: #c9def1;
-    --tile: #d5e6f6;
     --link: #0a5fa8;
     --bad-text: #b3261e;
+
+    // Selected option in a set of choices
+    --pill: #10203d;
+    --pill-ink: #fff;
+
+    // Icon tiles. A stack's own color is mixed into the card and the text by these amounts.
+    --tile: #dbe6f3;
+    --off-tile: #e9eff7;
+    --tint: 22%;
+    --tint-ink: 35%;
+
     --sky: #74c2ff;
     --mint: #86e6a9;
-    --sun: #ffc94d;
+    --sun: #f0c84b;
     // Text on any of the bright colors, in both themes
     --on-color: #08182c;
 
+    // Controls of a stack: text, outline and fill
+    --update: #7d5c00;
+    --update-line: #e2c66f;
+    --update-fill: #fff6d6;
+    --restart: #0a5fa8;
+    --restart-line: #a9cdee;
+    --restart-fill: #e8f3fd;
+    --stop: #b8221a;
+    --stop-line: #efb1ac;
+    --stop-fill: #fdecea;
+    --start: #17703f;
+    --start-line: #a5dcbd;
+    --start-fill: #e6f7ee;
+    --disabled: #9aa8bf;
+    --disabled-line: #dde5f0;
+
+    // The header stays in place above this width, see Layout.vue
+    --header-height: 73px;
+    --sidebar-width: 290px;
+
     min-height: 100vh;
     color: var(--ink);
-    background: linear-gradient(160deg, var(--bg), var(--bg2)) fixed;
+    background: var(--bg);
 
     &.dark {
-        --bg: #0a1226;
-        --bg2: #0c2130;
-        --card: #14203b;
-        --inset: #0d1730;
-        --ink: #f1f6ff;
-        --soft: #a3b5d3;
-        --line: #2c3d63;
-        --tile: #2a3a60;
-        --link: #74c2ff;
-        --bad-text: #ff9b93;
+        --bg: #0b1220;
+        --side: #131e35;
+        --hairline: #1f2b45;
+        --rule: #1a2438;
+        --divider: #243150;
+        --side-line: #2c3a59;
+        --side-active: #1e2a45;
+
+        --card: #101a2d;
+        --card-hover: #131d31;
+        --inset: #0b1220;
+        --line: #212d47;
+        --off-line: #18233a;
+        --controls: #172338;
+        --off-controls: #0e1627;
+
+        --ink: #eef3fb;
+        --label: #c9d4e6;
+        --soft: #93a4c0;
+        --link: #8fc8f5;
+        --bad-text: #f58a82;
+
+        --pill: #eef3fb;
+        --pill-ink: #0b1220;
+
+        --tile: #1a2d47;
+        --off-tile: #131c30;
+        --tint: 13%;
+        --tint-ink: 48%;
+
+        --update: #ffd98a;
+        --update-line: #6b5524;
+        --update-fill: #2b2514;
+        --restart: #8fc8f5;
+        --restart-line: #2b4a6c;
+        --restart-fill: #15263d;
+        --stop: #f58a82;
+        --stop-line: #5f3136;
+        --stop-fill: #2a1a22;
+        --start: #8fdcae;
+        --start-line: #2b5743;
+        --start-fill: #132a25;
+        --disabled: #56637e;
+        --disabled-line: #1d2940;
 
         color: var(--ink);
     }
 }
 
-// Behind the page when it is scrolled past its end
-html:has(body.dark) {
-    background: #0c2130;
-}
+// Do not scroll to something behind the header
+@media (min-width: 901px) {
+    html {
+        scroll-padding-top: 92px;
+    }
 
-.page-width {
-    width: min(1840px, 100% - clamp(32px, 6vw, 112px));
-    margin-inline: auto;
-
-    @media (max-width: 900px) {
-        width: calc(100% - 32px);
+    // Messages appear beside the sidebar, not over its button
+    .Vue-Toastification__container.bottom-left {
+        left: calc(var(--sidebar-width) + 20px) !important;
     }
 }
 
@@ -58,7 +136,7 @@ html:has(body.dark) {
 
 .soft {
     color: var(--soft);
-    font-weight: 600;
+    font-weight: 400;
 }
 
 // Buttons
@@ -69,17 +147,16 @@ html:has(body.dark) {
     gap: 8px;
     min-height: 44px;
     padding: 0 18px;
-    border: 0;
-    border-radius: 9px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
     color: var(--ink);
-    background: var(--card);
-    box-shadow: inset 0 0 0 2px var(--line);
-    font-weight: 700;
+    background: none;
+    font-weight: 500;
     text-decoration: none;
     white-space: nowrap;
 
     &:hover {
-        box-shadow: inset 0 0 0 2px var(--soft);
+        border-color: var(--soft);
     }
 
     &:disabled {
@@ -93,15 +170,19 @@ html:has(body.dark) {
     }
 
     &.go {
+        border-color: transparent;
         color: var(--on-color);
-        background: linear-gradient(135deg, var(--sky) 55%, var(--mint));
-        box-shadow: none;
+        background: var(--sky);
+        font-weight: 600;
     }
 
     &.update {
-        color: #3a2600;
-        background: var(--sun);
-        box-shadow: none;
+        border-color: var(--update-line);
+        color: var(--update);
+
+        &:hover {
+            border-color: var(--update);
+        }
     }
 }
 
@@ -111,61 +192,66 @@ a.act {
     &.go {
         color: var(--on-color) !important;
     }
+
+    &.update {
+        color: var(--update) !important;
+    }
 }
 
 .act:focus-visible,
+.btn:focus-visible,
 .focusable:focus-visible {
-    outline: 3px solid var(--link);
+    outline: 2px solid var(--link);
     outline-offset: 2px;
 }
 
-// Two-option switch
+// Switch between a few options
 .segments {
     display: inline-flex;
-    padding: 4px;
-    border-radius: 11px;
-    background: var(--card);
-    box-shadow: inset 0 0 0 2px var(--line);
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
 
     button {
         min-height: 38px;
-        padding: 0 16px;
+        padding: 0 14px;
         border: 0;
-        border-radius: 7px;
-        color: inherit;
+        border-radius: 19px;
+        color: var(--soft);
         background: none;
-        font-weight: 700;
+        font-size: 14px;
+        font-weight: 500;
+
+        &:hover {
+            color: var(--ink);
+        }
 
         &[aria-pressed="true"] {
-            color: var(--card);
-            background: var(--ink);
+            color: var(--pill-ink);
+            background: var(--pill);
         }
     }
 }
 
-// Status: green = running, yellow = needs a look, red = failed. Off is not part of the stoplight: a single gray dot.
-// The only bright colors in a row, so they are used for nothing else.
-[class*="tone-"] {
-    --strip: var(--tone);
-}
-
+// Status: green = running, yellow = needs a look, red = failed, gray = off.
+// --tone is for dots, --tone-text for words, --tone-ink for words on a fill of --tone.
 .tone-running {
-    --tone: #86e6a9;
-    --tone-ink: #14573a;
+    --tone: #7fd6a0;
+    --tone-ink: #0f4a30;
     --tone-text: #17703f;
 }
 
 .tone-partial,
 .tone-unhealthy,
 .tone-starting {
-    --tone: #ffd21f;
-    --tone-ink: #574300;
+    --tone: #f0c84b;
+    --tone-ink: #4d3b00;
     --tone-text: #7d5c00;
 }
 
 .tone-failed {
-    --tone: #ff5a4f;
-    --tone-ink: #5c0d08;
+    --tone: #f0685f;
+    --tone-ink: #3d0704;
     --tone-text: #b8221a;
 }
 
@@ -173,29 +259,102 @@ a.act {
 .tone-stopped,
 .tone-inactive,
 .tone-unknown {
-    --tone: #8494b2;
-    --tone-ink: #1f2b45;
+    --tone: #6f7f9c;
+    --tone-ink: #0b1220;
     --tone-text: var(--soft);
-    --strip: radial-gradient(circle, var(--tone) 2.4px, transparent 2.9px) center no-repeat;
 }
 
 // Bright enough to read on dark
-.dark .tone-running,
+.dark .tone-running {
+    --tone-text: #8fdcae;
+}
+
 .dark .tone-partial,
 .dark .tone-unhealthy,
-.dark .tone-starting,
-.dark .tone-failed {
-    --tone-text: var(--tone);
+.dark .tone-starting {
+    --tone-text: #f0c84b;
 }
 
 .dark .tone-failed {
-    --tone-text: #ff857c;
+    --tone-text: #f58a82;
 }
 
-// A muted version of the stack's color with a light symbol
+// A hint of the stack's color with a readable symbol
 .dimmed {
-    color: color-mix(in srgb, var(--c) 34%, #fff) !important;
-    background: color-mix(in srgb, var(--c) 36%, #101c38) !important;
+    color: color-mix(in srgb, var(--c) var(--tint-ink), var(--ink)) !important;
+    background: color-mix(in srgb, var(--c) var(--tint), var(--card)) !important;
+}
+
+// Bootstrap parts used on the other pages
+.shadow-box,
+.modal-content,
+.dropdown-menu {
+    border: 1px solid var(--line);
+    box-shadow: none !important;
+}
+
+.modal-content {
+    color: var(--ink);
+    background-color: var(--card) !important;
+}
+
+.modal-header,
+.modal-footer {
+    border-color: var(--line) !important;
+}
+
+.dropdown-menu {
+    --bs-dropdown-link-color: var(--ink);
+    --bs-dropdown-link-hover-color: var(--ink);
+    --bs-dropdown-link-hover-bg: var(--side-active);
+    --bs-dropdown-link-active-color: var(--ink);
+    --bs-dropdown-link-active-bg: var(--side-active);
+    color: var(--ink);
+    background: var(--card);
+}
+
+.btn {
+    border-radius: 22px;
+}
+
+.btn-normal,
+.btn-secondary {
+    border-color: var(--line) !important;
+    color: var(--ink) !important;
+    background: none !important;
+
+    &:hover {
+        border-color: var(--soft) !important;
+    }
+}
+
+.btn-danger {
+    border-color: var(--stop-line) !important;
+    color: var(--stop) !important;
+    background: var(--stop-fill) !important;
+
+    &:hover {
+        border-color: var(--stop) !important;
+    }
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--link);
+    --bs-btn-border-color: var(--link);
+}
+
+// The editor's syntax colors are made for a dark background, in both themes
+.editor-box {
+    color: #eef3fb;
+    background-color: #101a2d !important;
+}
+
+.badge.bg-secondary {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    color: var(--link);
+    background: none !important;
+    font-weight: 400;
 }
 
 .form-control::placeholder {
@@ -208,15 +367,10 @@ a.act {
     background: rgb(0 0 0 / 10%);
 }
 
-.modal-content {
-    color: var(--ink);
-    background-color: var(--card) !important;
-}
-
 .form-control,
 .form-select {
-    border-width: 2px;
-    border-color: var(--line);
+    border-width: 1px;
+    border-color: var(--side-line) !important;
 }
 
 .terminal .xterm-viewport,
